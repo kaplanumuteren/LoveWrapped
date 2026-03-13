@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2025 Özetimiz ✨</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --shadow: 0 20px 40px rgba(0,0,0,0.4);
+      --radius: 20px;
+      --green: #1DB954;
+      --pink: #ff4d6d;
+      --orange: #f59b23;
+      --glass: rgba(255, 255, 255, 0.12);
+
+      /* iOS safe-area (notch) */
+      --sat: env(safe-area-inset-top, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+    }
+
+    * { box-sizing: border-box; outline: none; }
+
+    body {
+      margin: 0;
+      font-family: 'Circular', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .app {
+      /* iOS Safari için stabil height: JS setVh() -> --vh */
+      height: calc(var(--vh, 1vh) * 100);
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      position: relative;
+
+      /* iOS momentum scroll */
+      -webkit-overflow-scrolling: touch;
+    }
+
+    section {
+      height: calc(var(--vh, 1vh) * 100);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      scroll-snap-align: start;
+      position: relative;
+
+      /* safe-area padding */
+      padding-top: calc(30px + var(--sat));
+      padding-right: calc(30px + var(--sar));
+      padding-bottom: calc(30px + var(--sab));
+      padding-left: calc(30px + var(--sal));
+
+      overflow: hidden;
+      background-size: 200% 200%;
+      animation: gradientMove 8s ease infinite;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* 1. Spotify Tarzı: Daha derin ve sofistike yeşil */
+section:nth-child(1) { background: linear-gradient(-45deg, #0f341d, #121212, #1db954, #191414); }
+
+/* 2. Kurumsal Mavi: Neon yerine derin okyanus ve gök mavisi */
+section:nth-child(2) { background: linear-gradient(-45deg, #0a192f, #112240, #0077b6, #00b4d8); }
+
+/* 3. Modern Mor/Vişne: Daha lüks bir geçiş */
+section:nth-child(3) { background: linear-gradient(-45deg, #2d0a31, #4a148c, #8e24aa, #e8115b); }
+
+/* 4. Soft Pembe/Lila: Şeker pembesinden ziyade pastel ve degrade */
+section:nth-child(4) { background: linear-gradient(-45deg, #480ca8, #7209b7, #b5179e, #f72585); }
+
+/* 5. Sıcak Kırmızı/Siyah: Agresif kırmızı yerine "Ember" (köz) tonları */
+section:nth-child(5) { background: linear-gradient(-45deg, #1a0b0b, #3d0505, #e63946, #191414); }
+
+/* 6. Gün Batımı/Turuncu: Çamurlu tonlar yerine canlı gün batımı */
+section:nth-child(6) { background: linear-gradient(-45deg, #ff4e50, #f9d423, #ff8c00, #ff0050); }
+
+/* 7. Cyberpunk Cyan: Temiz ve fütüristik */
+section:nth-child(7) { background: linear-gradient(-45deg, #00d2ff, #3a7bd5, #004e92, #000428); }
+
+/* 8. Derin Siyah (Mat): Düz siyah yerine "Obsidian" tonları */
+section:nth-child(8) { background: linear-gradient(-45deg, #000000, #1a1a1a, #0d0d0d, #222222); }
+
+/* 9. Aurora Efekti: Zıt renklerin yumuşak karışımı */
+section:nth-child(9) { background: linear-gradient(-45deg, #121212, #2d5a27, #6b2121, #121212); }
+
+/* 10. Forest Dark: Doğal ve modern bir koyu yeşil */
+section:nth-child(10){ background: linear-gradient(-45deg, #051908, #134e1a, #1ed760, #000000); }
+
+/* 11. Kozmik Pembe: Uzay temalı koyu pembe */
+section:nth-child(11){ background: linear-gradient(-45deg, #240b36, #c31432, #121212, #240b36); }
+
+/* 12. Monokrom Şıklık: Low-key metalik geçiş */
+section:nth-child(12) { background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #000000); }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+      position: relative;
+      z-index: 2; /* içerik kalplerin üstünde */
+    }
+    .active .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .photo-card, .video-card {
+      width: 90%;
+      max-width: 320px;
+      aspect-ratio: 3/4;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 6px solid rgba(255,255,255,0.9);
+      margin: 20px 0;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.5s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      position: relative;
+      z-index: 2;
+    }
+
+    p {
+      font-size: 1.1rem;
+      max-width: 300px;
+      font-weight: 600;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      position: relative;
+      z-index: 2;
+    }
+
+    .stat-card {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 15px;
+      text-align: left;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stat-big {
+      font-size: 3.2rem;
+      font-weight: 1000;
+      display: block;
+      margin: 5px 0;
+      letter-spacing: -1px;
+    }
+
+    .stat-badge {
+      font-size: 0.75rem;
+      background: #fff;
+      color: #000;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-weight: 900;
+    }
+
+    #progress {
+      position: fixed; top: 20px; left: 20px; z-index: 100;
+      font-weight: 900; background: rgba(0,0,0,0.6);
+      padding: 6px 16px; border-radius: 20px; backdrop-filter: blur(10px);
+      font-size: 14px; border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #music-control {
+      position: fixed; top: 20px; right: 20px; z-index: 100;
+      width: 45px; height: 45px; background: #fff; color: #000;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 20px; box-shadow: var(--shadow);
+      user-select: none;
+    }
+
+    .start-btn {
+      background: #fff; color: #000; border: none;
+      padding: 16px 45px; border-radius: 40px;
+      font-weight: 900; font-size: 1.2rem; cursor: pointer;
+      margin-top: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Kalpler: app içinde, içeriklerin arkasında */
+    .heart {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      animation: float 6s linear infinite;
+      z-index: 1;
+      top: 0;
+      left: 0;
+    }
+    @keyframes float {
+      0% { transform: translateY(110vh) rotate(0deg) scale(0.5); opacity: 1; }
+      100% { transform: translateY(-10vh) rotate(360deg) scale(1.5); opacity: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <audio id="bgMusic" loop>
+    <source src="../img/sarki.mp3" type="audio/mpeg" />
+  </audio>
+
+  <div id="progress">— / —</div>
+  <div id="music-control" onclick="toggleMusic()">▶</div>
+
+  <div class="app" id="app">
+    <section class="active">
+      <div class="photo-card reveal" style="background-image: url('img/kapak_oyuncak.jpg');"></div>
+      <h1 class="reveal">2025 Özetimiz ✨</h1>
+      <p class="reveal">Seninle 1 yılımız daha geçti ama bana 1 gün gibi geldi...</p>
+      <button class="start-btn reveal" id="startBtn" onclick="startExperience()">Özeti Başlat</button>
+    </section>
+
+    <section>
+      <h1 class="reveal">Her Şeyin Başı</h1>
+      <div class="photo-card reveal" style="background-image: url('img/yilin_ilk_gunu.jpg');"></div>
+      <p class="reveal">Yılın ilk fotoğrafı... Gözlerindeki ışığın hiç sönmeyeceğini biliyordum.</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Gezmelere Gittik</h1>
+      <div class="photo-card reveal" style="background-image: url('img/yemek2.jpg');"></div>
+      <p class="reveal">Güzelliğinle beni hep büyüledin &lt;3</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">🐝🇯🇵</h1>
+      <div class="photo-card reveal" style="background-image: url('img/kimono.jpg');"></div>
+      <p class="reveal">Ne giysen yakıştığını kanıtladığımız, prensesler gibi olduğun bir gün daha :) 🐝</p>
+    </section>
+
+    <section id="proposal-section">
+      <h1 class="reveal">O Büyük "EVET!"</h1>
+      <div class="photo-card reveal" style="background-image: url('img/evlilik_teklifi.jpg');"></div>
+      <p class="reveal">Yanlış anlaşılmasın heyecanlanıp yerleri karıştırmadım, garanti olsun diye iki kere sordum :) ❤️</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Evimize Hazırlık</h1>
+      <div class="photo-card reveal" style="background-image: url('img/ikea.jpg');"></div>
+      <p class="reveal">Çok güzel mobilyalar baktık. Bir an önce kendi evimizi dizme hayaliyle...</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Tuzsuz Kahve :) ☕</h1>
+      <div class="photo-card reveal" style="background-image: url('img/isteme1.jpg');"></div>
+      <p class="reveal">Heyecandan ellerim titrerken kahve içmek biraz zormuş :)</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Nişanlandık 💍</h1>
+      <div class="photo-card reveal" style="background-image: url('img/nisann.jpg');"></div>
+      <p class="reveal">Artık Nişanlıyızzz.</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Al Yazmalım :)</h1>
+      <div class="photo-card reveal" style="background-image: url('img/keskek1.jpg');"></div>
+      <p class="reveal">Seninle Keşkek döveceğimiz günü iple çekiyorumm</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Yılı Kapatırken</h1>
+      <div class="photo-card reveal" style="background-image: url('img/son_foto1.jpg');"></div>
+      <p class="reveal">Bu sadece 2025'in sonu, bizim hikayemiz ise yeni başlıyor :)</p>
+    </section>
+
+    <section>
+      <div class="reveal" style="font-size: 6rem; filter: drop-shadow(0 0 20px #ff4d6d);">❤️</div>
+      <h1 class="reveal">Seni Çok Seviyorum</h1>
+      <p class="reveal">2026'da kollarımda uyuman dileğiyle...</p>
+    </section>
+
+    <section>
+      <h1 class="reveal">Bizim Rakamlarrr</h1>
+      <div class="stats-wrap reveal">
+        <div class="stat-card">
+          <span class="stat-badge">Sevgili oldukk</span>
+          <span class="stat-big" id="loveDays" style="color:var(--green)">—</span>
+          <p>Gündür kalbim seninle atıyor.</p>
+        </div>
+        <div class="stat-card">
+          <span class="stat-badge">Yüzükleri taktık</span>
+          <span class="stat-big" id="engagedDays" style="color:var(--pink)">—</span>
+          <p>Gündür nişanlıyız (Vay be!).</p>
+        </div>
+        <div class="stat-card">
+          <span class="stat-badge">Az Kaldı</span>
+          <span class="stat-big" id="weddingLeft" style="color:var(--orange)">—</span>
+          <p>Gün sonra "Evli" olarak uyanacağız. :)</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const app = document.getElementById('app');
+    const music = document.getElementById('bgMusic');
+    const musicBtn = document.getElementById('music-control');
+    const sections = document.querySelectorAll('section');
+
+    /* ---------- iOS Safari: stabil viewport height fix ---------- */
+    function setVh() {
+      const vh = window.innerHeight * 0.01;
+      document.documentElement.style.setProperty('--vh', `${vh}px`);
+    }
+    setVh();
+    window.addEventListener('resize', setVh);
+    window.addEventListener('orientationchange', setVh);
+
+    async function toggleMusic() {
+      try {
+        if (music.paused) { await music.play(); musicBtn.textContent = '⏸'; }
+        else { music.pause(); musicBtn.textContent = '▶'; }
+      } catch (e) {
+        musicBtn.textContent = '▶';
+      }
+    }
+
+    async function startExperience() {
+      try { await music.play(); musicBtn.textContent = '⏸'; }
+      catch(e) { musicBtn.textContent = '▶'; }
+      app.scrollBy({ top: app.clientHeight, behavior: 'smooth' });
+    }
+
+    function updateActiveSection() {
+      const viewH = app.clientHeight;
+      /* round yerine daha stabil hesap (iOS momentum + snap için) */
+      const currentIdx = Math.floor((app.scrollTop + viewH * 0.5) / viewH);
+
+      sections.forEach((s, i) => {
+        if (i === currentIdx) {
+          s.classList.add('active');
+          if (s.id === 'proposal-section' && !s.dataset.fired) {
+            launchConfetti();
+            s.dataset.fired = "true";
+          }
+        } else {
+          s.classList.remove('active');
+        }
+      });
+
+      document.getElementById('progress').textContent =
+        `${Math.min(currentIdx + 1, sections.length)} / ${sections.length}`;
+    }
+
+    app.addEventListener('scroll', updateActiveSection);
+    window.addEventListener('resize', updateActiveSection);
+
+    function launchConfetti() {
+      const duration = 4 * 1000;
+      const end = Date.now() + duration;
+      (function frame() {
+        confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ff4d6d', '#ffffff', '#1db954'] });
+        confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff4d6d', '#ffffff', '#1db954'] });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      }());
+    }
+
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.classList.add('heart');
+      heart.innerHTML = '❤️';
+
+      /* iOS için vw yerine app genişliği üzerinden px */
+      heart.style.left = (Math.random() * app.clientWidth) + 'px';
+      heart.style.animationDuration = (Math.random() * 3 + 4) + 's';
+      heart.style.fontSize = (Math.random() * 15 + 10) + 'px';
+
+      app.appendChild(heart);
+      setTimeout(() => heart.remove(), 7000);
+    }
+
+    let heartTimer = setInterval(createHeart, 450);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearInterval(heartTimer);
+      else heartTimer = setInterval(createHeart, 450);
+    });
+
+    /* ---- Tarih hesapları ---- */
+    const DAY = 1000 * 60 * 60 * 24;
+
+    function startOfDay(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function daysBetween(from, to) {
+      const a = startOfDay(from).getTime();
+      const b = startOfDay(to).getTime();
+      return Math.floor((b - a) / DAY);
+    }
+
+    function updateStats() {
+      const now = new Date();
+
+      // aylar 0-index: Ocak=0 ... Aralık=11
+      const loveStart = new Date(2022, 4, 19);    // 19 Mayıs 2022
+      const engagedStart = new Date(2025, 10, 2); // 2 Kasım 2025
+      const weddingDate = new Date(2026, 8, 13);  // 13 Eylül 2026
+
+      const loveDays = Math.max(0, daysBetween(loveStart, now));
+      const engagedDays = Math.max(0, daysBetween(engagedStart, now));
+      const weddingLeft = Math.max(0, daysBetween(now, weddingDate));
+
+      document.getElementById('loveDays').textContent = loveDays;
+      document.getElementById('engagedDays').textContent = engagedDays;
+      document.getElementById('weddingLeft').textContent = weddingLeft;
+    }
+
+    updateStats();
+    updateActiveSection();
+  </script>
+</body>
+</html>
