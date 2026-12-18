@@ -668,7 +668,6 @@
     .story-preview-wrap.show { display:block; }
     .story-preview-wrap img { width:100%; border-radius:16px; border:1px solid var(--border); background:#fff; }
     .preview-label { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; text-align:center; }
-    .config-link { color:var(--muted); text-decoration:none; font-size:11px; border-bottom:1px solid rgba(44,38,35,0.2); }
 
     .nav-btn {
       flex: 1;
@@ -1008,7 +1007,6 @@
           <img id="storyPreviewImg" alt="Story önizleme" />
         </div>
         <div class="nav-row" style="justify-content:center; margin-top:20px; gap:16px;">
-          <a class="config-link" id="openConfigLink" href="#">Düzenle / Config</a>
           <button class="btn" id="restartBtn" type="button">Baştan izle</button>
         </div>
       </section>
@@ -1529,7 +1527,6 @@
     async function shareStory(){ const {blob,url}=await previewStory(); const file=new File([blob],'lovewrapped-story.png',{type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'LoveWrapped', text:(COUPLE_DATA.coupleName||'')+' · LoveWrapped'}); return; }catch(e){} } const a=document.createElement('a'); a.href=url; a.download='lovewrapped-story.png'; a.click(); }
     document.getElementById('shareStoryBtn')?.addEventListener('click', shareStory);
     document.getElementById('downloadStoryBtn')?.addEventListener('click', previewStory);
-    const cfgLink=document.getElementById('openConfigLink'); if(cfgLink){ const slug=(COUPLE_DATA.slug || getSlugFromPath() || 'ornek'); cfgLink.href = `config.html?p=${encodeURIComponent(slug)}`; }
 
     // --- Live Counter ---
     const startMs = new Date(COUPLE_DATA.startDate).getTime();

@@ -118,6 +118,18 @@
     </div>
 
     <div class="card">
+      <h2>İçerik düzenle</h2>
+      <p class="small">Config sayfası kaldırıldı. JSON buradan doğrudan R2'ye yazılır.</p>
+      <div class="row3">
+        <div><label>Müşteri</label><select id="editSlug"><option value="">Müşteri seç</option></select></div>
+        <div style="display:flex;align-items:end"><button id="loadJsonBtn" type="button">JSON yükle</button></div>
+        <div style="display:flex;align-items:end"><button id="saveJsonBtn" class="primary" type="button">R2'ye kaydet</button></div>
+      </div>
+      <textarea id="editJson" style="min-height:260px;font:12px/1.5 ui-monospace,SFMono-Regular,monospace" placeholder="Müşteri seçip JSON yükle"></textarea>
+      <div id="editStatus" class="small" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
       <div class="top" style="margin-bottom:0">
         <div>
           <h2>Kayıtlar</h2>
@@ -179,7 +191,7 @@
   const esc = (s)=>String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   const normSlug = (s)=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9-_]+/g,'-').replace(/^-+|-+$/g,'');
   const pageUrl = (slug)=> location.origin + '/' + encodeURIComponent(slug);
-  const configUrl = (slug)=> location.origin + '/config.html?p=' + encodeURIComponent(slug);
+  const analysisUrl = (slug,token)=> location.origin + '/analiz.html?p=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(token);
   const API_BASE = 'https://lovewrapped-api.kaeruishere.workers.dev';
   const IMAGE_TARGET_KB = 220;
   function setStatus(id,msg,ok){ const el=$(id); el.textContent=msg; el.className='small ' + (ok?'ok':''); }
@@ -301,8 +313,12 @@
     const items=await listRecords();
     $('statCount').textContent = String(items.length);
     const selected=$('imageSlug').value;
-    $('imageSlug').innerHTML='<option value="">Müşteri seç</option>' + items.map(item=>`<option value="${esc(item.slug)}">${esc(item.name || item.slug)} (${esc(item.slug)})</option>`).join('');
+    const editSelected=$('editSlug').value;
+    const options='<option value="">Müşteri seç</option>' + items.map(item=>`<option value="${esc(item.slug)}">${esc(item.name || item.slug)} (${esc(item.slug)})</option>`).join('');
+    $('imageSlug').innerHTML=options;
+    $('editSlug').innerHTML=options;
     if(items.some(item=>item.slug===selected)) $('imageSlug').value=selected;
+    if(items.some(item=>item.slug===editSelected)) $('editSlug').value=editSelected;
     const rows=$('rows'); rows.innerHTML='';
     $('empty').classList.toggle('hidden', items.length!==0);
     for(const item of items){
@@ -314,7 +330,9 @@
         <td class="muted">${esc(item.updated || '-')}</td>
         <td>
           <div class="actions" style="margin-top:0">
-            <a class="btn" href="${esc(configUrl(item.slug))}">Düzenle</a>
+            <button type="button" data-act="edit" data-slug="${esc(item.slug)}">İçeriği düzenle</button>
+            <button type="button" data-act="wa" data-slug="${esc(item.slug)}">WA linki kopyala</button>
+            ${item.data.analysis ? `<button type="button" data-act="apply" data-slug="${esc(item.slug)}">Analizi uygula</button>` : ''}
             <a class="btn" href="${esc(pageUrl(item.slug))}" target="_blank">Aç</a>
             <button type="button" data-act="copy" data-slug="${esc(item.slug)}">Link kopyala</button>
             <button type="button" data-act="form" data-slug="${esc(item.slug)}">Form kopyala</button>
@@ -326,8 +344,31 @@
   }
 
   function buildForm(slug){
-    const u=pageUrl(slug); const c=configUrl(slug);
-    return `LoveWrapped için birkaç bilgi rica ediyorum 💌\n\n1) Çift isimleri (ekranda görünecek):\n2) Başlangıç tarihiniz:\n3) PIN (4 hane):\n4) 4-6 istatistik (sayı + etiket):\n5) 4-8 anı (kısa not + tarih + varsa foto):\n6) 3 yer (isim + kısa not + tarih):\n7) "Yılın ilkleri" için 4 madde (ikon/başlık/not/tarih):\n8) Şarkımız (ad + sanatçı) ve kısa cümle:\n9) Final mesajı + tarih:\n10) Kapak/fotoğraflar (varsa):\n\nSizin özel linkiniz: ${u}\n(Düzenleme: ${c})`;
+    const u=pageUrl(slug);
+    return `LoveWrapped için birkaç bilgi rica ediyorum 💌\n\n1) Çift isimleri (ekranda görünecek):\n2) Başlangıç tarihiniz:\n3) PIN (4 hane):\n4) 4-6 istatistik (sayı + etiket):\n5) 4-8 anı (kısa not + tarih + varsa foto):\n6) 3 yer (isim + kısa not + tarih):\n7) "Yılın ilkleri" için 4 madde (ikon/başlık/not/tarih):\n8) Şarkımız (ad + sanatçı) ve kısa cümle:\n9) Final mesajı + tarih:\n10) Kapak/fotoğraflar (varsa):\n\nSizin özel linkiniz: ${u}`;
+  }
+
+  function statsFromSummary(summary){
+    const names=Array.isArray(summary.isimler) ? summary.isimler : [];
+    const counts=Array.isArray(summary.adet) ? summary.adet : [];
+    const out=[{value:String(summary.toplam ?? 0),label:'Toplam mesaj'}];
+    names.slice(0,2).forEach((name,i)=>out.push({value:String(counts[i] ?? 0),label:name}));
+    if(summary.saat !== undefined) out.push({value:String(summary.saat).padStart(2,'0')+':00',label:'En konuşkan saat'});
+    out.push({value:String(summary.seniSeviyorum ?? 0),label:'"Seni seviyorum"'});
+    if(summary.kelime) out.push({value:summary.kelime,label:'En sık kelime'});
+    if(summary.emoji) out.push({value:summary.emoji,label:'En sevilen emoji'});
+    return out;
+  }
+
+  async function loadEditor(){
+    const slug=normSlug($('editSlug').value);
+    if(!slug){ setStatus('editStatus','Önce bir müşteri seç.',false); return; }
+    try{
+      const data=await fetchRecord(slug);
+      const view={...data}; delete view.analysis; delete view.pinHash; delete view.analysisToken;
+      $('editJson').value=JSON.stringify(view,null,2);
+      setStatus('editStatus',slug+' yüklendi.',true);
+    }catch(err){ setStatus('editStatus','Yüklenemedi: '+err.message,false); }
   }
 
   $('rows').addEventListener('click', async (e)=>{
@@ -335,6 +376,37 @@
     const slug=btn.dataset.slug; const act=btn.dataset.act;
     if(act==='copy'){ await navigator.clipboard.writeText(pageUrl(slug)); setStatus('createStatus','Link kopyalandı: '+slug, true); }
     if(act==='form'){ await navigator.clipboard.writeText(buildForm(slug)); setStatus('createStatus','Müşteri formu kopyalandı: '+slug, true); }
+    if(act==='edit'){
+      $('editSlug').value=slug; await loadEditor();
+      setStatus('createStatus',slug+' JSON editörüne yüklendi.',true);
+    }
+    if(act==='wa'){
+      try{
+        const data=await fetchRecord(slug);
+        let token=data.analysisToken;
+        if(!token){
+          token=(typeof crypto!=='undefined' && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g,'').slice(0,16) : Math.random().toString(36).slice(2,18);
+          data.analysisToken=token; await saveRecord(data);
+        }
+        await navigator.clipboard.writeText(analysisUrl(slug,token));
+        setStatus('createStatus','WhatsApp yükleme linki kopyalandı: '+slug,true);
+        await render();
+      }catch(err){ setStatus('createStatus','Link oluşturulamadı: '+err.message,false); }
+    }
+    if(act==='apply'){
+      try{
+        const items=await listRecords();
+        const item=items.find(i=>i.slug===slug);
+        const summary=item?.data?.analysis?.summary;
+        if(!summary){ setStatus('createStatus','Bu müşteri için henüz analiz yok.',false); return; }
+        const data=await fetchRecord(slug);
+        data.stats=statsFromSummary(summary);
+        if(summary.isimler?.length) data.coupleName=summary.isimler.join(' & ');
+        await saveRecord(data);
+        setStatus('createStatus','Analiz istatistikleri uygulandı: '+slug,true);
+        await render();
+      }catch(err){ setStatus('createStatus','Analiz uygulanamadı: '+err.message,false); }
+    }
     if(act==='del'){
       if(!confirm(`"${slug}" kaydı silinsin mi?`)) return;
       await deleteRecord(slug);
@@ -366,6 +438,26 @@
   };
   $('clearFormBtn').onclick = ()=>{ ['newSlug','newName','newPin','newDate'].forEach(id=>$(id).value=''); setStatus('createStatus','Form temizlendi.', true); };
   $('refreshBtn').onclick = render;
+  $('loadJsonBtn').onclick = loadEditor;
+  $('editSlug').onchange = loadEditor;
+  $('saveJsonBtn').onclick = async ()=>{
+    const slug=normSlug($('editSlug').value);
+    if(!slug){ setStatus('editStatus','Önce bir müşteri seç.',false); return; }
+    let edited;
+    try{ edited=JSON.parse($('editJson').value); }
+    catch(err){ setStatus('editStatus','JSON hatalı: '+err.message,false); return; }
+    try{
+      const current=await fetchRecord(slug);
+      edited.slug=slug;
+      edited.analysisToken=current.analysisToken;
+      edited.pinHash=current.pinHash;
+      edited.analysis=current.analysis;
+      edited.updatedAt=nowStr();
+      await saveRecord(edited);
+      setStatus('editStatus',"R2'ye kaydedildi: "+slug,true);
+      await render();
+    }catch(err){ setStatus('editStatus','Kaydedilemedi: '+err.message,false); }
+  };
 
   $('migrateBtn').onclick = async ()=>{
     const local=[];

@@ -53,12 +53,36 @@ function recordKey(slug) {
   return `records/${slug}.json`;
 }
 
+function analysisKey(slug) {
+  return `analysis/${slug}.json`;
+}
+
+function cleanSummary(input) {
+  const value = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const text = (v, max) => String(v ?? '').slice(0, max);
+  const count = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1e12, Math.floor(n))) : 0;
+  };
+  const list = (v, max) => Array.isArray(v) ? v.slice(0, max).map((item) => text(item, 80)) : [];
+  return {
+    isimler: list(value.isimler, 4),
+    toplam: count(value.toplam),
+    adet: Array.isArray(value.adet) ? value.adet.slice(0, 4).map(count) : [],
+    kelime: text(value.kelime, 60),
+    emoji: text(value.emoji, 20),
+    saat: count(value.saat) % 24,
+    seniSeviyorum: count(value.seniSeviyorum)
+  };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
     const recordMatch = url.pathname.match(/^\/api\/records\/([a-z0-9][a-z0-9-_]{0,39})$/);
     const publicMatch = url.pathname.match(/^\/api\/record\/([a-z0-9][a-z0-9-_]{0,39})$/);
+    const analysisMatch = url.pathname.match(/^\/api\/analysis\/([a-z0-9][a-z0-9-_]{0,39})$/);
 
     if (url.pathname.startsWith('/assets/')) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return cors(json({ error: 'Method not allowed' }, 405));
@@ -88,11 +112,57 @@ export default {
         const object = await env.LOVEWRAPPED_ASSETS.get(item.key);
         if (!object) continue;
         try {
-          items.push(await object.json());
+          const data = await object.json();
+          const analysis = await env.LOVEWRAPPED_ASSETS.get(analysisKey(data.slug));
+          if (analysis) {
+            try {
+              data.analysis = await analysis.json();
+            } catch (error) {}
+          }
+          items.push(data);
         } catch (error) {}
       }
       items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
       return cors(json({ items }));
+    }
+
+    if (analysisMatch) {
+      const slug = analysisMatch[1];
+      if (request.method === 'POST') {
+        const token = request.headers.get('x-analysis-token') || '';
+        const recordObject = await env.LOVEWRAPPED_ASSETS.get(recordKey(slug));
+        if (!recordObject) return cors(json({ error: 'Not found' }, 404));
+        const record = await recordObject.json().catch(() => ({}));
+        if (!record.analysisToken || !token || token !== record.analysisToken) return cors(json({ error: 'Geçersiz bağlantı' }, 401));
+        const body = await request.text();
+        if (body.length > 64000) return cors(json({ error: 'Özet çok büyük' }, 413));
+        let payload;
+        try {
+          payload = JSON.parse(body);
+        } catch (error) {
+          return cors(json({ error: 'Geçersiz özet' }, 400));
+        }
+        const stored = {
+          slug,
+          summary: cleanSummary(payload.summary || payload),
+          submittedAt: new Date().toISOString()
+        };
+        await env.LOVEWRAPPED_ASSETS.put(analysisKey(slug), JSON.stringify(stored), {
+          httpMetadata: {
+            contentType: 'application/json; charset=utf-8',
+            cacheControl: 'no-store'
+          },
+          customMetadata: { slug, submittedAt: stored.submittedAt }
+        });
+        return cors(json({ ok: true, submittedAt: stored.submittedAt }), 201);
+      }
+      if (request.method === 'GET') {
+        if (!isAdmin(request, env)) return cors(json({ error: 'Unauthorized' }, 401));
+        const object = await env.LOVEWRAPPED_ASSETS.get(analysisKey(slug));
+        if (!object) return cors(json({ error: 'Not found' }, 404));
+        return cors(json(await object.json()));
+      }
+      return cors(json({ error: 'Method not allowed' }, 405));
     }
 
     if (publicMatch) {
@@ -108,11 +178,17 @@ export default {
     }
 
     if (recordMatch) {
-      if (request.method !== 'PUT' && request.method !== 'DELETE') return cors(json({ error: 'Method not allowed' }, 405));
+      if (request.method !== 'GET' && request.method !== 'PUT' && request.method !== 'DELETE') return cors(json({ error: 'Method not allowed' }, 405));
       if (!isAdmin(request, env)) return cors(json({ error: 'Unauthorized' }, 401));
       const slug = recordMatch[1];
+      if (request.method === 'GET') {
+        const object = await env.LOVEWRAPPED_ASSETS.get(recordKey(slug));
+        if (!object) return cors(json({ error: 'Not found' }, 404));
+        return cors(json(await object.json()));
+      }
       if (request.method === 'DELETE') {
         await env.LOVEWRAPPED_ASSETS.delete(recordKey(slug));
+        await env.LOVEWRAPPED_ASSETS.delete(analysisKey(slug));
         return cors(json({ ok: true, slug }));
       }
       let data;
