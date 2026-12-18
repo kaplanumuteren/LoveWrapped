@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sohbet analizi</title>
+<meta name="claude:search" content="LoveWrapped WhatsApp chat analyser in Turkish. Pick an exported chat file and see message counts, words, emojis, busiest hours and reply times, computed in the browser. Soft pastel design.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{color-scheme:light;--ink:#2C2623;--muted:#786D65;--accent:#96605f;--soft:#e6d3cf}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#FAF7F2}
+body{margin:0;min-height:100vh;background:#FAF7F2;color:var(--ink);font:15px/1.6 'Plus Jakarta Sans',system-ui,sans-serif}
+main{max-width:420px;margin:0 auto;padding:28px 20px 48px;display:flex;flex-direction:column;gap:14px}
+h1{font-family:'Cormorant Garamond',serif;font-size:2.2rem;letter-spacing:-.03em;line-height:1.2;margin:0}
+h2{font-size:.85rem;color:var(--accent);margin:0 0 6px}
+p{margin:0;color:var(--muted)}
+.card{background:#ffffffb3;border:1px solid #fff;border-radius:24px;padding:18px 20px;box-shadow:0 14px 34px #2c262312}
+button,select{font:600 .95rem 'Plus Jakarta Sans',system-ui,sans-serif;border-radius:99px;padding:13px 20px;border:0;cursor:pointer;background:var(--ink);color:#fff}
+button.alt,select{background:#fff;color:var(--ink);border:1px solid var(--soft)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.big{font-size:2.6rem;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+.row b{text-align:right}
+.bar{height:10px;border-radius:9px;background:var(--soft);margin-bottom:8px}
+.hours{display:flex;align-items:flex-end;gap:2px;height:100px}
+.hours i{flex:1;background:var(--soft);border-radius:4px 4px 0 0;min-height:2px}
+.hours i.top{background:var(--accent)}
+.axis{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+textarea{width:100%;height:110px;border:1px solid var(--soft);border-radius:14px;padding:10px;font:12px monospace}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sohbet analizi</h1>
+  <p>Mesajlarınız telefonunuzdan çıkmaz. Dosya bu sayfanın içinde okunur, hiçbir yere gönderilmez.</p>
+  <div class="card"><h2>Dosya nasıl alınır?</h2><p>WhatsApp'ta sohbeti aç, menüden <b>Sohbeti dışa aktar</b>, sonra <b>Medya olmadan</b> seç. Çıkan .txt veya .zip dosyasını burada aç.</p></div>
+  <input id="file" type="file" accept=".txt,.zip,text/plain,application/zip" hidden>
+  <button id="pick">Sohbet dosyası seç</button>
+  <button id="demo" class="alt">Örnek sohbetle dene</button>
+  <p id="msg" role="status"></p>
+  <select id="year" aria-label="Dönem" hidden></select>
+  <div id="out" hidden style="display:flex;flex-direction:column;gap:14px"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const LINE=/^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(?:(ÖÖ|ÖS)\s*)?(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*(AM|PM|ÖÖ|ÖS|a\.m\.|p\.m\.)?(?:\]|\s+[-–])\s*(.*)$/i;
+const SKIP=/dahil edilmedi|omitted>?$|bu mesaj silindi|bu mesajı sildiniz|message was deleted|deleted this message|uçtan uca şifrel|end-to-end encrypted|^<.*>$/i;
+const STOP=new Set('bir bu şu ve ile de da mi mı mu mü ne ben sen biz siz o ama çok için gibi daha en ya ki var yok değil evet hayır tamam ok bana sana beni seni benim senin şey diye kadar sonra önce olan oldu olur the you and to is it'.split(' '));
+
+function parse(text){
+  const raw=[];let last=null;
+  for(let line of text.split(/\r?\n/)){
+    line=line.replace(/[\u200e\u200f\ufeff]/g,'').replace(/[\u00a0\u202f]/g,' ');
+    const m=line.match(LINE);
+    if(!m){if(last)last.text+='\n'+line;continue}
+    const [,a,b,c,pre,h,min,post,rest]=m,i=rest.indexOf(': ');
+    if(i<0){last=null;continue}
+    last={a:+a,b:+b,c:+c,yf:a.length===4,h:+h,min:+min,ap:(pre||post||'').toUpperCase(),name:rest.slice(0,i).trim(),text:rest.slice(i+2)};
+    raw.push(last);
+  }
+  const mdy=!raw.some(r=>!r.yf&&r.a>12)&&raw.some(r=>!r.yf&&r.b>12);
+  return raw.map(r=>{
+    let [y,mo,d]=r.yf?[r.a,r.b,r.c]:mdy?[r.c,r.a,r.b]:[r.c,r.b,r.a];
+    if(y<100)y+=2000;
+    let h=r.h;
+    if(/^(PM|P\.M\.|ÖS)$/.test(r.ap)&&h<12)h+=12;
+    if(/^(AM|A\.M\.|ÖÖ)$/.test(r.ap)&&h===12)h=0;
+    return {t:new Date(y,mo-1,d,h,r.min),name:r.name,text:r.text.trim()};
+  });
+}
+
+const enCok=(map,n)=>[...map].sort((x,y)=>y[1]-x[1]).slice(0,n);
+const add=(map,k)=>map.set(k,(map.get(k)||0)+1);
+const median=a=>a.length?a.sort((x,y)=>x-y)[Math.floor(a.length/2)]:null;
+
+function stats(all){
+  const count=new Map();all.forEach(m=>add(count,m.name));
+  const names=enCok(count,2).map(x=>x[0]);
+  const ms=all.filter(m=>names.includes(m.name)).sort((x,y)=>x.t-y.t);
+  const words=new Map(),emojis=new Map(),days=new Map(),hours=Array(24).fill(0),reply=[[],[]],starts=[0,0];
+  const seg=new Intl.Segmenter('tr');let love=0,prev=null;
+  for(const m of ms){
+    const who=names.indexOf(m.name);
+    hours[m.t.getHours()]++;add(days,m.t.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}));
+    const gap=prev?(m.t-prev.t)/60000:Infinity;
+    if(gap>=360)starts[who]++;else if(prev.name!==m.name)reply[who].push(gap);
+    prev=m;
+    if(SKIP.test(m.text))continue;
+    const low=m.text.toLocaleLowerCase('tr-TR').replace(/https?:\S+/g,'');
+    love+=(low.match(/seni (çok )?seviyorum/g)||[]).length;
+    (low.match(/\p{L}{2,}/gu)||[]).forEach(w=>{if(!STOP.has(w))add(words,w)});
+    for(const {segment} of seg.segment(m.text))if(/\p{Extended_Pictographic}/u.test(segment))add(emojis,segment);
+  }
+  return {isimler:names,kisiSayisi:count.size,toplam:ms.length,adet:names.map(n=>count.get(n)),kelimeler:enCok(words,5),emojiler:enCok(emojis,3),
+    yogunGun:enCok(days,1)[0],saatler:hours,enSaat:hours.indexOf(Math.max(...hours)),cevap:reply.map(median),baslatan:starts,seniSeviyorum:love};
+}
+
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function card(title,...kids){const c=el('div',undefined,'card');c.append(el('h2',title),...kids);$('#out').append(c)}
+function row(a,b){const r=el('div',undefined,'row');r.append(el('span',a),el('b',b));return r}
+const num=n=>n.toLocaleString('tr-TR');
+
+function show(list){
+  const s=stats(list),n=s.isimler;$('#out').replaceChildren();$('#out').hidden=false;
+  card('Toplam mesaj',el('div',num(s.toplam),'big'));
+  const who=[];n.forEach((x,i)=>{const b=el('div',undefined,'bar');b.style.width=(s.adet[i]/Math.max(...s.adet)*100)+'%';who.push(row(x,num(s.adet[i])+' (%'+(i?100-Math.round(s.adet[0]/s.toplam*100):Math.round(s.adet[0]/s.toplam*100))+')'),b)});
+  card('Kim daha çok yazdı?',...who);
+  if(s.kelimeler.length)card('En sık kelimeler',...s.kelimeler.map(([w,c])=>row(w,num(c))));
+  if(s.emojiler.length)card('En sevilen emojiler',...s.emojiler.map(([w,c])=>row(w,num(c))));
+  const h=el('div',undefined,'hours');s.saatler.forEach((v,i)=>{const b=el('i',undefined,i===s.enSaat?'top':'');b.style.height=(v/s.saatler[s.enSaat]*100)+'%';h.append(b)});
+  const ax=el('div',undefined,'axis');ax.append(el('span','00:00'),el('span','En yoğun: '+String(s.enSaat).padStart(2,'0')+':00'),el('span','23:00'));
+  card('Saatlere göre',h,ax);
+  card('Küçük detaylar',
+    ...n.map((x,i)=>row(x+' cevap süresi',s.cevap[i]===null?'veri yok':s.cevap[i]<1?'1 dk altı':num(Math.round(s.cevap[i]))+' dk')),
+    ...n.map((x,i)=>row(x+' sohbeti başlattı',num(s.baslatan[i])+' kez')),
+    row('En konuşkan gün',s.yogunGun[0]+' ('+num(s.yogunGun[1])+')'),
+    row('"Seni seviyorum"',num(s.seniSeviyorum)+' kez'));
+  const data={isimler:n,toplam:s.toplam,adet:s.adet,kelime:s.kelimeler[0]?.[0]||'',emoji:s.emojiler[0]?.[0]||'',saat:s.enSaat,seniSeviyorum:s.seniSeviyorum};
+  const out='sohbet: '+JSON.stringify(data)+',';
+  const btn=el('button','Sonuçları kopyala'),box=el('textarea');box.value=out;box.readOnly=true;
+  btn.onclick=async()=>{try{await navigator.clipboard.writeText(out);btn.textContent='Kopyalandı'}catch{box.select();btn.textContent='Metni seçip kopyala'}};
+  card('LoveWrapped için',el('p','Bu satırda mesajlar yok, sadece özet var.'),box,btn);
+  $('#msg').textContent=s.kisiSayisi>2?'Bu dosyada '+s.kisiSayisi+' kişi var. En çok yazan iki kişi sayıldı.':'';
+}
+
+let data=[];
+function load(text){
+  data=parse(text);$('#out').hidden=true;$('#year').hidden=true;
+  if(!data.length){$('#msg').textContent='Bu dosyada mesaj bulunamadı. WhatsApp dışa aktarım dosyasını seçtiğinden emin ol.';return}
+  const sel=$('#year');sel.replaceChildren(new Option('Tüm zamanlar',''));
+  [...new Set(data.map(m=>m.t.getFullYear()))].sort().reverse().forEach(y=>sel.append(new Option(y+' yılı',y)));
+  sel.hidden=false;show(data);
+}
+$('#year').onchange=e=>show(e.target.value?data.filter(m=>m.t.getFullYear()==e.target.value):data);
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;$('#msg').textContent='Okunuyor...';
+  try{
+    if(/\.zip$/i.test(f.name)){
+      const zip=await JSZip.loadAsync(f),txt=Object.values(zip.files).find(x=>/\.txt$/i.test(x.name));
+      load(txt?await txt.async('string'):'');
+    }else load(await f.text());
+  }catch{$('#msg').textContent='Dosya açılamadı. Zip ise içindeki .txt dosyasını çıkarıp seç.'}
+  e.target.value='';
+};
+$('#demo').onclick=()=>{
+  const t=['günaydın aşkım ❤️','acıktım','geldin mi','seni çok seviyorum 🥹','ne yiyelim','fark etmez 😂','özledim aşkım','aşkım neredesin ❤️'],l=[],p=x=>String(x).padStart(2,'0');
+  for(let g=0;g<200;g++){const d=new Date(2026,0,1+g,[9,13,19,23,23][g%5],g%40);
+    for(let j=0;j<3+g%4;j++){d.setMinutes(d.getMinutes()+1+(g+j)%6);
+      l.push(`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())} - ${(g+j)%2?'Mert':'Elif'}: ${t[(g*3+j)%t.length]}`)}}
+  load(l.join('\n'));
+};
+</script>
+</body>
+</html>
