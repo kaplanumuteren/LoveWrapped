@@ -1112,11 +1112,21 @@
       return parts[0]==='config' || parts[0]==='config.html' || new URLSearchParams(location.search).get('mode') === 'config';
     }
     function storageKey(slug) { return 'lovewrapped:' + (slug || 'default'); }
+    function tryFetchSlugJson(slug){
+      try {
+        const x = new XMLHttpRequest();
+        x.open('GET', '/data/' + encodeURIComponent(slug) + '.json', false);
+        x.send(null);
+        if (x.status >= 200 && x.status < 300) return JSON.parse(x.responseText);
+      } catch(e) {}
+      return null;
+    }
     function loadCoupleData() {
       const slug = getSlugFromPath();
       const key = storageKey(slug || DEFAULT_COUPLE_DATA.slug || 'default');
       let data = null;
       try { const raw = localStorage.getItem(key); if (raw) data = JSON.parse(raw); } catch(e) {}
+      if (!data && slug) data = tryFetchSlugJson(slug);
       if (!data && !slug) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
       if (!data && slug && slug === (DEFAULT_COUPLE_DATA.slug||'').toLowerCase()) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
       if (!data) data = { ...JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA)), slug: slug || 'ornek', coupleName: slug || DEFAULT_COUPLE_DATA.coupleName, monogram: '♥' };
