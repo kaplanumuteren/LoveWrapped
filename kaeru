@@ -192,7 +192,7 @@
   const normSlug = (s)=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9-_]+/g,'-').replace(/^-+|-+$/g,'');
   const pageUrl = (slug)=> location.origin + '/' + encodeURIComponent(slug);
   const analysisUrl = (slug,token)=> location.origin + '/analiz.html?p=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(token);
-  const API_BASE = 'https://lovewrapped-api.kaeruishere.workers.dev';
+  const API_BASE = location.origin;
   const IMAGE_TARGET_KB = 220;
   function setStatus(id,msg,ok){ const el=$(id); el.textContent=msg; el.className='small ' + (ok?'ok':''); }
   const kb = (bytes)=> Math.max(1, Math.round(bytes/1024));

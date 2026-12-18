@@ -1110,7 +1110,7 @@
       return parts[0]==='config' || parts[0]==='config.html' || new URLSearchParams(location.search).get('mode') === 'config';
     }
     function storageKey(slug) { return 'lovewrapped:' + (slug || 'default'); }
-    const LW_API = 'https://lovewrapped-api.kaeruishere.workers.dev';
+    const LW_API = location.origin;
     function tryFetchRemoteRecord(slug){
       try {
         const x = new XMLHttpRequest();

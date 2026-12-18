@@ -2,6 +2,26 @@
   "name": "lovewrapped-api",
   "main": "src/index.js",
   "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [
+    {
+      "pattern": "lovewrapped.webiz.tr/config*",
+      "zone_id": "a029b1ed5a11e5a55d03c3d9939ee856"
+    },
+    {
+      "pattern": "lovewrapped.webiz.tr/api*",
+      "zone_id": "a029b1ed5a11e5a55d03c3d9939ee856"
+    },
+    {
+      "pattern": "lovewrapped.webiz.tr/assets*",
+      "zone_id": "a029b1ed5a11e5a55d03c3d9939ee856"
+    },
+    {
+      "pattern": "lovewrapped.webiz.tr/upload*",
+      "zone_id": "a029b1ed5a11e5a55d03c3d9939ee856"
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "LOVEWRAPPED_ASSETS",
