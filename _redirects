@@ -1,0 +1,3 @@
+/config /config.html 200
+/config/:slug /config.html?p=:slug 200
+/:slug/config /config.html?p=:slug 200
