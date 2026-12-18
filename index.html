@@ -1112,6 +1112,16 @@
       return parts[0]==='config' || parts[0]==='config.html' || new URLSearchParams(location.search).get('mode') === 'config';
     }
     function storageKey(slug) { return 'lovewrapped:' + (slug || 'default'); }
+    const LW_API = 'https://lovewrapped-api.kaeruishere.workers.dev';
+    function tryFetchRemoteRecord(slug){
+      try {
+        const x = new XMLHttpRequest();
+        x.open('GET', LW_API + '/api/record/' + encodeURIComponent(slug), false);
+        x.send(null);
+        if (x.status >= 200 && x.status < 300) return JSON.parse(x.responseText);
+      } catch(e) {}
+      return null;
+    }
     function tryFetchSlugJson(slug){
       try {
         const x = new XMLHttpRequest();
@@ -1125,7 +1135,8 @@
       const slug = getSlugFromPath();
       const key = storageKey(slug || DEFAULT_COUPLE_DATA.slug || 'default');
       let data = null;
-      try { const raw = localStorage.getItem(key); if (raw) data = JSON.parse(raw); } catch(e) {}
+      if (slug) data = tryFetchRemoteRecord(slug);
+      if (!data) { try { const raw = localStorage.getItem(key); if (raw) data = JSON.parse(raw); } catch(e) {} }
       if (!data && slug) data = tryFetchSlugJson(slug);
       if (!data && !slug) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
       if (!data && slug && slug === (DEFAULT_COUPLE_DATA.slug||'').toLowerCase()) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
@@ -1146,7 +1157,7 @@
     }
     const COUPLE_DATA = loadCoupleData();
     window.COUPLE_DATA = COUPLE_DATA;
-    window.LW = { getSlugFromPath, storageKey, DEFAULT_COUPLE_DATA, loadCoupleData };;
+    window.LW = { getSlugFromPath, storageKey, DEFAULT_COUPLE_DATA, loadCoupleData, LW_API };;
 
     // --- PIN Logic ---
     let enteredPin = "";
@@ -1164,7 +1175,13 @@
       });
     }
 
-    document.getElementById("keypad").addEventListener("click", (e) => {
+    async function sha256(value) {
+      if (!window.crypto || !crypto.subtle) return null;
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value)));
+      return Array.from(new Uint8Array(bytes)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+
+    document.getElementById("keypad").addEventListener("click", async (e) => {
       const btn = e.target.closest(".key-btn");
       if (!btn) return;
       const key = btn.dataset.key;
@@ -1186,7 +1203,9 @@
       }
 
       if (enteredPin.length === 4) {
-        if (enteredPin === COUPLE_DATA.pin) {
+        const expected = COUPLE_DATA.pinHash ? await sha256(enteredPin) : COUPLE_DATA.pin;
+        const pinOk = COUPLE_DATA.pinHash ? (expected === COUPLE_DATA.pinHash) : (enteredPin === expected);
+        if (pinOk) {
           lockScreen.classList.add("hidden");
           initScratch();
           if (!musicBtn.hidden) music.play().catch(() => {});

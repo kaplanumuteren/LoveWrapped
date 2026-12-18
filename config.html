@@ -30,7 +30,7 @@
 <main>
   <div class="pill">LoveWrapped • <span id="slugLabel"></span></div>
   <h1>Sayfa ayarları</h1>
-  <p>Bu form kaydı bu cihazın tarayıcısına (localStorage) yazar. Aynı linki müşteriye atmadan önce bu cihazda doldurup kontrol et.</p>
+  <p>Bu form kaydı Cloudflare R2'ye yazar. Yönetici şifresi sorulur; Worker secret'ı ile aynı olmalı.</p>
 
   <div class="card">
     <div class="row">
@@ -80,13 +80,32 @@
     gift:{emoji:"🎁",title:"Sana küçük bir sürprizim var",note:"Buraya gerçek sürprizi yaz."},
     finale:{date:"14 Şubat 2026", message:"Seni sevmek, hayatımın en güzel alışkanlığı."}
   };
+  const API_BASE = 'https://lovewrapped-api.kaeruishere.workers.dev';
   const qp = new URLSearchParams(location.search);
   const pathSlug = location.pathname.split('/').filter(Boolean)[0] === 'config' ? (location.pathname.split('/').filter(Boolean)[1]||'') : '';
   function getSlug(){ return (qp.get('p') || pathSlug || DEFAULT.slug).trim().toLowerCase(); }
   function key(slug){ return 'lovewrapped:' + (slug||'default'); }
-  function load(){
+  function getApiPass(){
+    let pass = sessionStorage.getItem('lovewrapped:config:pass') || localStorage.getItem('lovewrapped:admin:pass');
+    if(!pass) pass = prompt('Yönetici şifresi') || '';
+    if(pass) sessionStorage.setItem('lovewrapped:config:pass', pass);
+    return pass;
+  }
+  async function api(path, options={}){
+    const headers=new Headers(options.headers || {});
+    headers.set('x-admin-pass', getApiPass());
+    const response=await fetch(API_BASE + path, {...options, headers});
+    if(!response.ok){
+      let err=null; try{ err=await response.json(); }catch(e){}
+      throw new Error(err?.error || ('HTTP ' + response.status));
+    }
+    return response.json();
+  }
+  async function load(){
     const slug=getSlug();
-    let data=null; try{ const raw=localStorage.getItem(key(slug)); if(raw) data=JSON.parse(raw);}catch(e){}
+    let data=null;
+    try{ data=await api('/api/records/' + encodeURIComponent(slug)); }catch(e){}
+    if(!data){ try{ const raw=localStorage.getItem(key(slug)); if(raw) data=JSON.parse(raw); }catch(e){} }
     if(!data) data = {...structuredClone(DEFAULT), slug};
     data.slug = slug;
     return data;
@@ -97,15 +116,12 @@
     document.getElementById('introNote').value = d.introNote||'';
     document.getElementById('finaleDate').value = d.finale?.date||'';
     document.getElementById('finaleMessage').value = d.finale?.message||'';
-    const {pin,coupleName,slug,monogram,startDate,introHeading,introNote, ...rest} = d;
-    // keep finale in rest but also top fields; easier to edit full object
     document.getElementById('jsonData').value = JSON.stringify(d, null, 2);
     formText.textContent = buildForm(d.slug);
   }
   function collect(){
     let d;
     try { d = JSON.parse(document.getElementById('jsonData').value); } catch(e){ alert('JSON hatalı: '+e.message); throw e; }
-    // sync top fields over json
     d.slug = (document.getElementById('slug').value||d.slug||'ornek').trim().toLowerCase();
     d.pin = document.getElementById('pin').value || d.pin;
     d.coupleName = document.getElementById('coupleName').value || d.coupleName;
@@ -126,12 +142,16 @@
     return `LoveWrapped için birkaç bilgi rica ediyorum 💌\n\n1) Çift isimleri (ekranda görünecek):\n2) Başlangıç tarihiniz:\n3) PIN (4 hane):\n4) 4-6 istatistik (sayı + etiket):\n5) 4-8 anı (kısa not + tarih + varsa foto):\n6) 3 yer (isim + kısa not + tarih):\n7) "Yılın ilkleri" için 4 madde (ikon/başlık/not/tarih):\n8) Şarkımız (ad + sanatçı) ve kısa cümle:\n9) Final mesajı + tarih:\n10) Kapak/fotoğraflar (varsa):\n\nSizin özel linkiniz: ${u}\n(Düzenleme: ${c})`;
   }
   function setStatus(msg, ok){ const s=document.getElementById('status'); s.textContent=msg; s.className = 'small ' + (ok?'ok':''); }
-  document.getElementById('saveBtn').onclick = ()=>{ const d=collect(); localStorage.setItem(key(d.slug), JSON.stringify(d)); setStatus('Kaydedildi: '+key(d.slug), true); fill(d); if(d.slug !== getSlug()) location.href = configUrl(d.slug); };
-  document.getElementById('previewBtn').onclick = ()=>{ const d=collect(); localStorage.setItem(key(d.slug), JSON.stringify(d)); location.href = pageUrl(d.slug); };
+  async function save(d){
+    await api('/api/records/' + encodeURIComponent(d.slug), {method:'PUT', headers:{'content-type':'application/json'}, body:JSON.stringify(d)});
+  }
+  document.getElementById('saveBtn').onclick = async ()=>{ try{ const d=collect(); await save(d); setStatus("R2'ye kaydedildi: " + d.slug, true);
+ fill(d); if(d.slug !== getSlug()) location.href = configUrl(d.slug); }catch(err){ setStatus('Kaydedilemedi: ' + err.message, false); } };
+  document.getElementById('previewBtn').onclick = async ()=>{ try{ const d=collect(); await save(d); localStorage.setItem(key(d.slug), JSON.stringify(d)); location.href = pageUrl(d.slug); }catch(err){ setStatus('Kaydedilemedi: ' + err.message, false); } };
   document.getElementById('copyLinkBtn').onclick = async ()=>{ const d=collect(); await navigator.clipboard.writeText(pageUrl(d.slug)); setStatus('Müşteri linki kopyalandı.', true); };
   document.getElementById('copyFormBtn').onclick = async ()=>{ const d=collect(); await navigator.clipboard.writeText(buildForm(d.slug)); setStatus('Müşteri formu kopyalandı.', true); };
-  document.getElementById('resetBtn').onclick = ()=>{ const slug=getSlug(); localStorage.removeItem(key(slug)); fill({...structuredClone(DEFAULT), slug}); setStatus('Varsayılana dönüldü (bu slug için local kayıt silindi).', true); };
-  fill(load());
+  document.getElementById('resetBtn').onclick = async ()=>{ try{ const slug=getSlug(); await api('/api/records/' + encodeURIComponent(slug), {method:'DELETE'}); localStorage.removeItem(key(slug)); fill({...structuredClone(DEFAULT), slug}); setStatus('R2 kaydı silindi: ' + slug, true); }catch(err){ setStatus('Silinemedi: ' + err.message, false); } };
+  load().then(fill).catch(err=>setStatus('R2 okunamadı: ' + err.message, false));
 </script>
 </body>
 </html>

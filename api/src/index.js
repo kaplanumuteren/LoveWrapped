@@ -11,8 +11,9 @@ function json(data, status = 200) {
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'access-control-allow-origin': '*',
-      'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': 'content-type, x-admin-pass, x-slug, x-target'
+      'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'access-control-allow-headers': 'content-type, x-admin-pass, x-slug, x-target',
+      'cache-control': 'no-store'
     }
   });
 }
@@ -20,7 +21,7 @@ function json(data, status = 200) {
 function cors(response) {
   const headers = new Headers(response.headers);
   headers.set('access-control-allow-origin', '*');
-  headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
+  headers.set('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
   headers.set('access-control-allow-headers', 'content-type, x-admin-pass, x-slug, x-target');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
@@ -38,10 +39,26 @@ function randomId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
+function isAdmin(request, env) {
+  const pass = request.headers.get('x-admin-pass') || '';
+  return Boolean(env.LOVEWRAPPED_ADMIN_PASS) && pass === env.LOVEWRAPPED_ADMIN_PASS;
+}
+
+async function hashPin(pin) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(pin || '')));
+  return Array.from(new Uint8Array(bytes)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function recordKey(slug) {
+  return `records/${slug}.json`;
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
+    const recordMatch = url.pathname.match(/^\/api\/records\/([a-z0-9][a-z0-9-_]{0,39})$/);
+    const publicMatch = url.pathname.match(/^\/api\/record\/([a-z0-9][a-z0-9-_]{0,39})$/);
 
     if (url.pathname.startsWith('/assets/')) {
       if (request.method !== 'GET' && request.method !== 'HEAD') return cors(json({ error: 'Method not allowed' }, 405));
@@ -62,10 +79,65 @@ export default {
       return new Response(request.method === 'HEAD' ? null : object.body, { headers });
     }
 
+    if (url.pathname === '/api/records') {
+      if (request.method !== 'GET') return cors(json({ error: 'Method not allowed' }, 405));
+      if (!isAdmin(request, env)) return cors(json({ error: 'Unauthorized' }, 401));
+      const listed = await env.LOVEWRAPPED_ASSETS.list({ prefix: 'records/', limit: 1000 });
+      const items = [];
+      for (const item of listed.objects) {
+        const object = await env.LOVEWRAPPED_ASSETS.get(item.key);
+        if (!object) continue;
+        try {
+          items.push(await object.json());
+        } catch (error) {}
+      }
+      items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      return cors(json({ items }));
+    }
+
+    if (publicMatch) {
+      if (request.method !== 'GET') return cors(json({ error: 'Method not allowed' }, 405));
+      const slug = publicMatch[1];
+      const object = await env.LOVEWRAPPED_ASSETS.get(recordKey(slug));
+      if (!object) return cors(json({ error: 'Not found' }, 404));
+      const data = await object.json();
+      const { pin, ...safe } = data;
+      safe.slug = slug;
+      safe.pinHash = data.pinHash || await hashPin(pin);
+      return cors(json(safe));
+    }
+
+    if (recordMatch) {
+      if (request.method !== 'PUT' && request.method !== 'DELETE') return cors(json({ error: 'Method not allowed' }, 405));
+      if (!isAdmin(request, env)) return cors(json({ error: 'Unauthorized' }, 401));
+      const slug = recordMatch[1];
+      if (request.method === 'DELETE') {
+        await env.LOVEWRAPPED_ASSETS.delete(recordKey(slug));
+        return cors(json({ ok: true, slug }));
+      }
+      let data;
+      try {
+        data = await request.json();
+      } catch (error) {
+        return cors(json({ error: 'Geçersiz JSON' }, 400));
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return cors(json({ error: 'Geçersiz kayıt' }, 400));
+      data.slug = slug;
+      data.pinHash = await hashPin(data.pin);
+      data.updatedAt = new Date().toISOString();
+      await env.LOVEWRAPPED_ASSETS.put(recordKey(slug), JSON.stringify(data), {
+        httpMetadata: {
+          contentType: 'application/json; charset=utf-8',
+          cacheControl: 'no-cache'
+        },
+        customMetadata: { slug, updatedAt: data.updatedAt }
+      });
+      return cors(json({ ok: true, slug, pinHash: data.pinHash }), 201);
+    }
+
     if (url.pathname === '/upload') {
       if (request.method !== 'POST') return cors(json({ error: 'Method not allowed' }, 405));
-      const pass = request.headers.get('x-admin-pass') || '';
-      if (!env.LOVEWRAPPED_ADMIN_PASS || pass !== env.LOVEWRAPPED_ADMIN_PASS) return cors(json({ error: 'Unauthorized' }, 401));
+      if (!isAdmin(request, env)) return cors(json({ error: 'Unauthorized' }, 401));
       const slug = (request.headers.get('x-slug') || '').trim().toLowerCase();
       if (!validSlug(slug)) return cors(json({ error: 'Invalid slug' }, 400));
       const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();

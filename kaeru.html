@@ -75,7 +75,7 @@
 
     <div class="card">
       <h2>Yeni müşteri kaydı</h2>
-      <p class="small">Kaydettiğinde bu tarayıcıya yazılır. Müşteri linki <code>/slug</code> şeklinde olur.</p>
+      <p class="small">Kaydettiğinde Cloudflare R2'ye yazılır. Müşteri linki <code>/slug</code> şeklinde olur.</p>
       <div class="row">
         <div><label>Slug (URL)</label><input id="newSlug" placeholder="umutbuket" /></div>
         <div><label>Çift adı</label><input id="newName" placeholder="Umut & Buket" /></div>
@@ -121,9 +121,10 @@
       <div class="top" style="margin-bottom:0">
         <div>
           <h2>Kayıtlar</h2>
-          <p class="small">Bu cihazdaki <code>lovewrapped:*</code> kayıtları listelenir.</p>
+          <p class="small">Cloudflare R2 <code>records/*.json</code> kayıtları listelenir. Eski yerel kayıtların varsa taşı butonunu kullan.</p>
         </div>
         <div class="actions" style="margin-top:0">
+          <button id="migrateBtn" type="button">Yerel kayıtları R2'ye taşı</button>
           <button id="refreshBtn" type="button">Yenile</button>
           <button id="exportBtn" type="button">Tümünü JSON indir</button>
           <button id="importBtn" type="button">JSON içe aktar</button>
@@ -184,6 +185,20 @@
   function setStatus(id,msg,ok){ const el=$(id); el.textContent=msg; el.className='small ' + (ok?'ok':''); }
   const kb = (bytes)=> Math.max(1, Math.round(bytes/1024));
 
+  async function api(path, options={}){
+    const headers=new Headers(options.headers || {});
+    if(options.auth !== false) headers.set('x-admin-pass', getPass());
+    const response=await fetch(API_BASE + path, {...options, headers});
+    if(!response.ok){
+      let err=null; try{ err=await response.json(); }catch(e){}
+      throw new Error(err?.error || ('HTTP ' + response.status));
+    }
+    return response.json();
+  }
+  async function fetchRecord(slug){ return api('/api/records/' + encodeURIComponent(slug)); }
+  async function saveRecord(data){ return api('/api/records/' + encodeURIComponent(data.slug), {method:'PUT', headers:{'content-type':'application/json'}, body:JSON.stringify(data)}); }
+  async function deleteRecord(slug){ return api('/api/records/' + encodeURIComponent(slug), {method:'DELETE'}); }
+
   async function loadScript(src){
     if(document.querySelector(`script[src="${src}"]`)) return;
     await new Promise((resolve,reject)=>{
@@ -235,9 +250,8 @@
     return {blob:result, original, compressed:result.size, width:canvas.width, height:canvas.height};
   }
 
-  function saveUploadedImages(slug,target,urls){
-    const key='lovewrapped:'+slug;
-    const data=JSON.parse(localStorage.getItem(key) || '{}');
+  async function saveUploadedImages(slug,target,urls){
+    const data=await fetchRecord(slug);
     if(target==='firstPhoto'){
       data.firstPhoto={...(data.firstPhoto||{}),image:urls[0]};
     } else {
@@ -245,14 +259,14 @@
       for(const url of urls) data.memories.push({image:url,note:'',place:'',date:''});
     }
     data.updatedAt=nowStr();
-    localStorage.setItem(key,JSON.stringify(data));
+    await saveRecord(data);
   }
 
   function showApp(){
     $('loginView').classList.toggle('hidden', isAuthed());
     $('appView').classList.toggle('hidden', !isAuthed());
     $('statHost').textContent = location.host || 'local';
-    if(isAuthed()) render();
+    if(isAuthed()) render().catch(err=>setStatus('createStatus','R2 okunamadı: '+err.message,false));
   }
 
   $('loginBtn').onclick = ()=>{
@@ -269,25 +283,22 @@
     setPass(v); $('newAdminPass').value=''; setStatus('settingsStatus','Şifre güncellendi.', true);
   };
 
-  function listRecords(){
-    const out=[];
-    for(let i=0;i<localStorage.length;i++){
-      const k = localStorage.key(i);
-      if(!k || !k.startsWith('lovewrapped:')) continue;
-      if(k.startsWith('lovewrapped:admin:')) continue;
-      try{
-        const d = JSON.parse(localStorage.getItem(k) || 'null');
-        if(!d || typeof d !== 'object') continue;
-        const slug = d.slug || k.replace('lovewrapped:','');
-        out.push({key:k, slug, name:d.coupleName||'', pin:d.pin||'', updated:d.updatedAt||'', data:d});
-      }catch(e){}
-    }
+  async function listRecords(){
+    const result=await api('/api/records');
+    const out=(result.items||[]).map(d=>({
+      key:'records/'+d.slug+'.json',
+      slug:d.slug,
+      name:d.coupleName||'',
+      pin:d.pin||'',
+      updated:d.updatedAt||'',
+      data:d
+    }));
     out.sort((a,b)=> (b.updated||'').localeCompare(a.updated||'') || a.slug.localeCompare(b.slug));
     return out;
   }
 
-  function render(){
-    const items=listRecords();
+  async function render(){
+    const items=await listRecords();
     $('statCount').textContent = String(items.length);
     const selected=$('imageSlug').value;
     $('imageSlug').innerHTML='<option value="">Müşteri seç</option>' + items.map(item=>`<option value="${esc(item.slug)}">${esc(item.name || item.slug)} (${esc(item.slug)})</option>`).join('');
@@ -326,21 +337,21 @@
     if(act==='form'){ await navigator.clipboard.writeText(buildForm(slug)); setStatus('createStatus','Müşteri formu kopyalandı: '+slug, true); }
     if(act==='del'){
       if(!confirm(`"${slug}" kaydı silinsin mi?`)) return;
-      localStorage.removeItem('lovewrapped:'+slug);
-      setStatus('createStatus','Silindi: '+slug, true);
-      render();
+      await deleteRecord(slug);
+      setStatus('createStatus','R2 kaydı silindi: '+slug, true);
+      await render();
     }
   });
 
-  $('createBtn').onclick = ()=>{
+  $('createBtn').onclick = async ()=>{
     const slug = normSlug($('newSlug').value);
     const name = $('newName').value.trim();
     const pin = $('newPin').value.trim() || '1402';
     const startDate = $('newDate').value.trim() || DEFAULT_DATA.startDate;
     if(!slug){ setStatus('createStatus','Slug gerekli. Örn: umutbuket', false); return; }
     if(['kaeru','config','analiz','index','404','data'].includes(slug)){ setStatus('createStatus','Bu slug rezerve. Başka bir slug seç.', false); return; }
-    const key='lovewrapped:'+slug;
-    if(localStorage.getItem(key) && !confirm(`"${slug}" zaten var. Üzerine yazılsın mı?`)) return;
+    let existing=null; try{ existing=await fetchRecord(slug); }catch(e){}
+    if(existing && !confirm(`"${slug}" zaten var. Üzerine yazılsın mı?`)) return;
     const d = structuredClone(DEFAULT_DATA);
     d.slug = slug;
     d.coupleName = name || slug;
@@ -348,13 +359,35 @@
     d.pin = pin;
     d.startDate = startDate;
     d.updatedAt = nowStr();
-    localStorage.setItem(key, JSON.stringify(d));
-    setStatus('createStatus',`Oluşturuldu. Link: ${pageUrl(slug)}`, true);
+    await saveRecord(d);
+    setStatus('createStatus',`R2'ye kaydedildi. Link: ${pageUrl(slug)}`, true);
     $('newSlug').value=''; $('newName').value=''; $('newPin').value=''; $('newDate').value='';
-    render();
+    await render();
   };
   $('clearFormBtn').onclick = ()=>{ ['newSlug','newName','newPin','newDate'].forEach(id=>$(id).value=''); setStatus('createStatus','Form temizlendi.', true); };
   $('refreshBtn').onclick = render;
+
+  $('migrateBtn').onclick = async ()=>{
+    const local=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k || !k.startsWith('lovewrapped:') || k.startsWith('lovewrapped:admin:')) continue;
+      try{
+        const d=JSON.parse(localStorage.getItem(k) || 'null');
+        if(d && typeof d==='object') local.push(d);
+      }catch(e){}
+    }
+    if(!local.length){ setStatus('createStatus','Taşınacak yerel kayıt yok.', true); return; }
+    let count=0;
+    for(const d of local){
+      const slug=normSlug(d.slug || '');
+      if(!slug) continue;
+      d.slug=slug; d.updatedAt=d.updatedAt || nowStr();
+      await saveRecord(d); count++;
+    }
+    setStatus('createStatus',`${count} yerel kayıt R2'ye taşındı.`, true);
+    await render();
+  };
 
   $('uploadImagesBtn').onclick = async ()=>{
     const slug=normSlug($('imageSlug').value);
@@ -381,11 +414,11 @@
         }
         const out=await response.json(); urls.push(out);
       }
-      saveUploadedImages(slug,target,urls.map(item=>item.url));
+      await saveUploadedImages(slug,target,urls.map(item=>item.url));
       $('imageResults').innerHTML=urls.map(item=>`<div class="thumb"><img src="${esc(item.url)}" alt="" /><div>${esc(item.url.split('/').pop())} · ${kb(item.size)} KB</div></div>`).join('');
       setStatus('imageStatus',`${urls.length} görsel R2'ye yüklendi ve "${slug}" kaydına bağlandı.`, true);
       $('imageFiles').value='';
-      render();
+      await render();
     }catch(err){
       setStatus('imageStatus','Hata: '+err.message, false);
     }finally{
@@ -393,8 +426,8 @@
     }
   };
 
-  $('exportBtn').onclick = ()=>{
-    const items=listRecords().map(i=>i.data);
+  $('exportBtn').onclick = async ()=>{
+    const items=(await listRecords()).map(i=>i.data);
     const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(), items}, null, 2)], {type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='lovewrapped-kayitlar.json'; a.click(); URL.revokeObjectURL(a.href);
   };
@@ -409,7 +442,7 @@
         if(!d || typeof d!=='object') continue;
         const slug = normSlug(d.slug || ''); if(!slug) continue;
         d.slug = slug; d.updatedAt = d.updatedAt || nowStr();
-        localStorage.setItem('lovewrapped:'+slug, JSON.stringify(d)); count++;
+        await saveRecord(d); count++;
       }
       setStatus('createStatus', `${count} kayıt içe aktarıldı.`, true); render();
     }catch(err){ setStatus('createStatus','JSON okunamadı: '+err.message, false); }
