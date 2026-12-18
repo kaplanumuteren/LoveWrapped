@@ -1,0 +1,11 @@
+{
+  "name": "lovewrapped-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-18",
+  "r2_buckets": [
+    {
+      "binding": "LOVEWRAPPED_ASSETS",
+      "bucket_name": "lovewrapped-assets"
+    }
+  ]
+}

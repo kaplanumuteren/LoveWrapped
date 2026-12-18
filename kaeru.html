@@ -36,6 +36,11 @@
     .hidden{display:none !important}
     .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:var(--rose-soft);color:#9a6a69;font-size:11px;font-weight:700}
     code{background:#f3eeea;padding:2px 6px;border-radius:6px;font-size:12px}
+    .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:12px}
+    .thumb{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+    .thumb img{width:100%;height:92px;object-fit:cover;display:block;background:#f3eeea}
+    .thumb div{padding:7px 9px;font-size:10px;color:var(--muted);word-break:break-all}
+    .field-tip{font-size:11px;color:var(--muted);margin-top:5px}
   </style>
 </head>
 <body>
@@ -82,6 +87,34 @@
         <button id="clearFormBtn" type="button">Temizle</button>
       </div>
       <div id="createStatus" class="small" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Görselleri yükle</h2>
+      <p class="small">Dosyalar tarayıcıda WebP'ye çevrilir, kb seviyesine indirilir ve Cloudflare R2'ye gönderilir.</p>
+      <div class="row3">
+        <div>
+          <label>Müşteri</label>
+          <select id="imageSlug"><option value="">Müşteri seç</option></select>
+        </div>
+        <div>
+          <label>Görselin gideceği yer</label>
+          <select id="imageTarget">
+            <option value="firstPhoto">İlk fotoğraf (kapak)</option>
+            <option value="memories">Anılar (her dosya yeni anı)</option>
+          </select>
+        </div>
+        <div>
+          <label>Fotoğraflar</label>
+          <input id="imageFiles" type="file" accept="image/*,.heic,.heif" multiple />
+          <div class="field-tip">HEIC dahil tüm fotoğraflar desteklenir. Hedef: en fazla ~220 KB / görsel. Yükleme şifresi panel şifresiyle aynı; değiştirirsen Worker secret'ını da güncelle.</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="uploadImagesBtn" type="button">Sıkıştır ve yükle</button>
+      </div>
+      <div id="imageStatus" class="small" style="margin-top:10px"></div>
+      <div id="imageResults" class="thumbs"></div>
     </div>
 
     <div class="card">
@@ -146,7 +179,74 @@
   const normSlug = (s)=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9-_]+/g,'-').replace(/^-+|-+$/g,'');
   const pageUrl = (slug)=> location.origin + '/' + encodeURIComponent(slug);
   const configUrl = (slug)=> location.origin + '/config.html?p=' + encodeURIComponent(slug);
+  const API_BASE = 'https://lovewrapped-api.kaeruishere.workers.dev';
+  const IMAGE_TARGET_KB = 220;
   function setStatus(id,msg,ok){ const el=$(id); el.textContent=msg; el.className='small ' + (ok?'ok':''); }
+  const kb = (bytes)=> Math.max(1, Math.round(bytes/1024));
+
+  async function loadScript(src){
+    if(document.querySelector(`script[src="${src}"]`)) return;
+    await new Promise((resolve,reject)=>{
+      const s=document.createElement('script'); s.src=src; s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+    });
+  }
+
+  async function normalizeImage(file){
+    if(/heic|heif/i.test(file.type) || /\.hei[cf]$/i.test(file.name)){
+      await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+      const out=await window.heic2any({blob:file,toType:'image/png',quality:0.9});
+      return Array.isArray(out) ? out[0] : out;
+    }
+    return file;
+  }
+
+  async function decodeImage(blob){
+    if(typeof createImageBitmap==='function'){
+      try { return await createImageBitmap(blob); } catch(error) {}
+    }
+    return await new Promise((resolve,reject)=>{
+      const url=URL.createObjectURL(blob); const img=new Image();
+      img.onload=()=>{ URL.revokeObjectURL(url); resolve(img); };
+      img.onerror=()=>{ URL.revokeObjectURL(url); reject(new Error('Görsel okunamadı')); };
+      img.src=url;
+    });
+  }
+
+  async function compressToWebp(file){
+    const original=file.size;
+    const blob=await normalizeImage(file);
+    const bitmap=await decodeImage(blob);
+    const sourceW=bitmap.width || bitmap.naturalWidth;
+    const sourceH=bitmap.height || bitmap.naturalHeight;
+    let maxDim=1600, quality=0.82, canvas=null, result=null;
+    for(let step=0;step<10;step++){
+      const scale=Math.min(1,maxDim/Math.max(sourceW,sourceH));
+      const w=Math.max(1,Math.round(sourceW*scale));
+      const h=Math.max(1,Math.round(sourceH*scale));
+      canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(bitmap,0,0,w,h);
+      result=await new Promise((resolve)=>canvas.toBlob(resolve,'image/webp',quality));
+      if(!result) throw new Error('WebP desteklenmeyen tarayıcı');
+      if(result.size<=IMAGE_TARGET_KB*1024 || (maxDim<=640 && quality<=0.56)) break;
+      if(quality>0.58) quality=Math.max(0.56,quality-0.08);
+      else { maxDim=Math.round(maxDim*0.8); quality=0.78; }
+    }
+    if(typeof bitmap.close==='function') bitmap.close();
+    return {blob:result, original, compressed:result.size, width:canvas.width, height:canvas.height};
+  }
+
+  function saveUploadedImages(slug,target,urls){
+    const key='lovewrapped:'+slug;
+    const data=JSON.parse(localStorage.getItem(key) || '{}');
+    if(target==='firstPhoto'){
+      data.firstPhoto={...(data.firstPhoto||{}),image:urls[0]};
+    } else {
+      data.memories=Array.isArray(data.memories) ? data.memories : [];
+      for(const url of urls) data.memories.push({image:url,note:'',place:'',date:''});
+    }
+    data.updatedAt=nowStr();
+    localStorage.setItem(key,JSON.stringify(data));
+  }
 
   function showApp(){
     $('loginView').classList.toggle('hidden', isAuthed());
@@ -189,6 +289,9 @@
   function render(){
     const items=listRecords();
     $('statCount').textContent = String(items.length);
+    const selected=$('imageSlug').value;
+    $('imageSlug').innerHTML='<option value="">Müşteri seç</option>' + items.map(item=>`<option value="${esc(item.slug)}">${esc(item.name || item.slug)} (${esc(item.slug)})</option>`).join('');
+    if(items.some(item=>item.slug===selected)) $('imageSlug').value=selected;
     const rows=$('rows'); rows.innerHTML='';
     $('empty').classList.toggle('hidden', items.length!==0);
     for(const item of items){
@@ -252,6 +355,43 @@
   };
   $('clearFormBtn').onclick = ()=>{ ['newSlug','newName','newPin','newDate'].forEach(id=>$(id).value=''); setStatus('createStatus','Form temizlendi.', true); };
   $('refreshBtn').onclick = render;
+
+  $('uploadImagesBtn').onclick = async ()=>{
+    const slug=normSlug($('imageSlug').value);
+    const target=$('imageTarget').value;
+    const files=Array.from($('imageFiles').files || []);
+    if(!slug){ setStatus('imageStatus','Önce bir müşteri seç.', false); return; }
+    if(!files.length){ setStatus('imageStatus','En az bir fotoğraf seç.', false); return; }
+    const btn=$('uploadImagesBtn'); btn.disabled=true; btn.textContent='Yükleniyor...';
+    const urls=[];
+    try{
+      for(let i=0;i<files.length;i++){
+        const file=files[i];
+        setStatus('imageStatus',`${i+1}/${files.length} sıkıştırılıyor: ${file.name} (${kb(file.size)} KB)`);
+        const compressed=await compressToWebp(file);
+        setStatus('imageStatus',`${file.name}: ${kb(compressed.original)} KB → ${kb(compressed.compressed)} KB, yükleniyor...`);
+        const response=await fetch(API_BASE+'/upload',{
+          method:'POST',
+          headers:{'content-type':'image/webp','x-admin-pass':getPass(),'x-slug':slug},
+          body:compressed.blob
+        });
+        if(!response.ok){
+          const err=await response.json().catch(()=>({error:response.statusText}));
+          throw new Error(err.error || 'Yükleme başarısız');
+        }
+        const out=await response.json(); urls.push(out);
+      }
+      saveUploadedImages(slug,target,urls.map(item=>item.url));
+      $('imageResults').innerHTML=urls.map(item=>`<div class="thumb"><img src="${esc(item.url)}" alt="" /><div>${esc(item.url.split('/').pop())} · ${kb(item.size)} KB</div></div>`).join('');
+      setStatus('imageStatus',`${urls.length} görsel R2'ye yüklendi ve "${slug}" kaydına bağlandı.`, true);
+      $('imageFiles').value='';
+      render();
+    }catch(err){
+      setStatus('imageStatus','Hata: '+err.message, false);
+    }finally{
+      btn.disabled=false; btn.textContent='Sıkıştır ve yükle';
+    }
+  };
 
   $('exportBtn').onclick = ()=>{
     const items=listRecords().map(i=>i.data);

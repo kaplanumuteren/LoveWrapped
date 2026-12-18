@@ -1,0 +1,97 @@
+const MAX_BYTES = 2 * 1024 * 1024;
+const TYPES = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png'
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type, x-admin-pass, x-slug, x-target'
+    }
+  });
+}
+
+function cors(response) {
+  const headers = new Headers(response.headers);
+  headers.set('access-control-allow-origin', '*');
+  headers.set('access-control-allow-methods', 'GET, POST, OPTIONS');
+  headers.set('access-control-allow-headers', 'content-type, x-admin-pass, x-slug, x-target');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function validSlug(value) {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9-_]{0,39}$/.test(value);
+}
+
+function validKey(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9/_\-.]+$/.test(value) && !value.includes('..');
+}
+
+function randomId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID().slice(0, 8);
+  return Math.random().toString(36).slice(2, 10);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }));
+    const url = new URL(request.url);
+
+    if (url.pathname.startsWith('/assets/')) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return cors(json({ error: 'Method not allowed' }, 405));
+      let key;
+      try {
+        key = decodeURIComponent(url.pathname.slice('/assets/'.length));
+      } catch (error) {
+        return cors(json({ error: 'Invalid key' }, 400));
+      }
+      if (!validKey(key)) return cors(json({ error: 'Invalid key' }, 400));
+      const object = await env.LOVEWRAPPED_ASSETS.get(key);
+      if (!object) return cors(json({ error: 'Not found' }, 404));
+      const headers = new Headers();
+      headers.set('content-type', object.httpMetadata?.contentType || 'application/octet-stream');
+      headers.set('cache-control', 'public, max-age=31536000, immutable');
+      headers.set('access-control-allow-origin', '*');
+      headers.set('etag', object.etag);
+      return new Response(request.method === 'HEAD' ? null : object.body, { headers });
+    }
+
+    if (url.pathname === '/upload') {
+      if (request.method !== 'POST') return cors(json({ error: 'Method not allowed' }, 405));
+      const pass = request.headers.get('x-admin-pass') || '';
+      if (!env.LOVEWRAPPED_ADMIN_PASS || pass !== env.LOVEWRAPPED_ADMIN_PASS) return cors(json({ error: 'Unauthorized' }, 401));
+      const slug = (request.headers.get('x-slug') || '').trim().toLowerCase();
+      if (!validSlug(slug)) return cors(json({ error: 'Invalid slug' }, 400));
+      const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      const ext = TYPES[contentType];
+      if (!ext) return cors(json({ error: 'Use WebP, JPEG or PNG' }, 400));
+      const bytes = await request.arrayBuffer();
+      if (bytes.byteLength > MAX_BYTES) return cors(json({ error: 'Dosya çok büyük' }, 413));
+      if (bytes.byteLength === 0) return cors(json({ error: 'Boş dosya' }, 400));
+      const key = `customers/${slug}/${Date.now()}-${randomId()}.${ext}`;
+      await env.LOVEWRAPPED_ASSETS.put(key, bytes, {
+        httpMetadata: {
+          contentType,
+          cacheControl: 'public, max-age=31536000, immutable'
+        },
+        customMetadata: {
+          slug,
+          uploadedAt: new Date().toISOString()
+        }
+      });
+      return cors(json({
+        key,
+        url: new URL(`/assets/${key}`, request.url).toString(),
+        size: bytes.byteLength
+      }), 201);
+    }
+
+    return cors(json({ error: 'Not found' }, 404));
+  }
+};
