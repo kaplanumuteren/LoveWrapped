@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoveWrapped Yönetim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#FAF7F2;--ink:#2C2623;--muted:#786D65;--rose:#C98E8E;--rose-soft:#F3E4E2;--line:rgba(44,38,35,.1);--card:rgba(255,255,255,.82);--ok:#6f8a74}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 15% 10%,rgba(201,142,142,.16),transparent 40%),radial-gradient(circle at 85% 85%,rgba(126,146,129,.14),transparent 45%),var(--bg);color:var(--ink);font:15px/1.55 'Plus Jakarta Sans',sans-serif}
+    main{max-width:980px;margin:0 auto;padding:24px 16px 70px}
+    h1{font:600 44px/1 'Cormorant Garamond',serif;margin:0 0 6px} h2{font:600 30px/1.1 'Cormorant Garamond',serif;margin:0 0 8px}
+    p{color:var(--muted);margin:0 0 14px}
+    .card{background:var(--card);border:1px solid #fff;border-radius:22px;padding:18px;box-shadow:0 14px 34px rgba(44,38,35,.06);margin-bottom:14px}
+    .row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    @media (max-width:900px){.row{grid-template-columns:1fr 1fr}} @media (max-width:700px){.row,.row3{grid-template-columns:1fr}}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;font-weight:600}
+    input,textarea,select{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--ink)}
+    textarea{min-height:90px;resize:vertical}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 16px;border-radius:999px;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    button.primary{background:var(--ink);color:#FAF7F2;border-color:var(--ink)}
+    button.danger{color:#a65d5d;border-color:rgba(166,93,93,.25);background:#fff8f8}
+    .small{font-size:12px;color:var(--muted)} .ok{color:var(--ok);font-weight:600}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#efe7e3;color:#6d5f58;font-size:12px;margin-bottom:10px}
+    .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+    .stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:120px}.stat b{display:block;font-size:22px;font-family:'Cormorant Garamond',serif}
+    table{width:100%;border-collapse:collapse} th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:13px}
+    th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .slug{font-weight:700}.muted{color:var(--muted)}
+    .table-wrap{overflow:auto}
+    .empty{padding:28px 10px;text-align:center;color:var(--muted)}
+    .login{max-width:420px;margin:8vh auto 0}
+    .hidden{display:none !important}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;background:var(--rose-soft);color:#9a6a69;font-size:11px;font-weight:700}
+    code{background:#f3eeea;padding:2px 6px;border-radius:6px;font-size:12px}
+  </style>
+</head>
+<body>
+<main>
+  <section id="loginView" class="login">
+    <div class="pill">LoveWrapped • Yönetim</div>
+    <h1>Kaeru Panel</h1>
+    <p>Yeni müşteri sayfası oluşturmak ve kayıtları yönetmek için giriş yap.</p>
+    <div class="card">
+      <label>Yönetici şifresi</label>
+      <input id="adminPass" type="password" placeholder="Şifre" />
+      <div class="actions">
+        <button class="primary" id="loginBtn" type="button">Giriş yap</button>
+      </div>
+      <div id="loginStatus" class="small" style="margin-top:10px"></div>
+      <p class="small" style="margin-top:14px">Varsayılan şifre: <code>kaeru</code> (girişten sonra değiştirebilirsin).</p>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="top">
+      <div>
+        <div class="pill">LoveWrapped • <span class="badge">Yönetim</span></div>
+        <h1>Müşteri yönetimi</h1>
+        <p>Buradan yeni çift sayfası oluştur, linki kopyala, düzenle.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statCount">0</b><span class="small">Kayıt</span></div>
+        <div class="stat"><b id="statHost">-</b><span class="small">Domain</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Yeni müşteri kaydı</h2>
+      <p class="small">Kaydettiğinde bu tarayıcıya yazılır. Müşteri linki <code>/slug</code> şeklinde olur.</p>
+      <div class="row">
+        <div><label>Slug (URL)</label><input id="newSlug" placeholder="umutbuket" /></div>
+        <div><label>Çift adı</label><input id="newName" placeholder="Umut & Buket" /></div>
+        <div><label>PIN (4 hane)</label><input id="newPin" placeholder="1402" maxlength="8" /></div>
+        <div><label>Başlangıç tarihi</label><input id="newDate" placeholder="2024-02-14T20:00:00" /></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="createBtn" type="button">Kaydı oluştur</button>
+        <button id="clearFormBtn" type="button">Temizle</button>
+      </div>
+      <div id="createStatus" class="small" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="top" style="margin-bottom:0">
+        <div>
+          <h2>Kayıtlar</h2>
+          <p class="small">Bu cihazdaki <code>lovewrapped:*</code> kayıtları listelenir.</p>
+        </div>
+        <div class="actions" style="margin-top:0">
+          <button id="refreshBtn" type="button">Yenile</button>
+          <button id="exportBtn" type="button">Tümünü JSON indir</button>
+          <button id="importBtn" type="button">JSON içe aktar</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Slug</th><th>Çift</th><th>PIN</th><th>Güncelleme</th><th>İşlemler</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty hidden">Henüz kayıt yok. Yukarıdan ilk müşteriyi oluştur.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Panel ayarı</h2>
+      <div class="row3">
+        <div><label>Yeni yönetici şifresi</label><input id="newAdminPass" type="password" placeholder="Yeni şifre" /></div>
+        <div style="display:flex;align-items:end"><button id="changePassBtn" type="button">Şifreyi değiştir</button></div>
+        <div style="display:flex;align-items:end"><button id="logoutBtn" type="button">Çıkış</button></div>
+      </div>
+      <div id="settingsStatus" class="small" style="margin-top:10px"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const ADMIN_KEY = 'lovewrapped:admin:pass';
+  const SESSION_KEY = 'lovewrapped:admin:session';
+  const DEFAULT_PASS = 'kaeru';
+  const DEFAULT_DATA = {
+    pin:"1402", coupleName:"İsim & İsim", slug:"ornek", monogram:"A & B", startDate:"2024-02-14T20:00:00",
+    introHeading:"İyi ki.", introNote:"Bu küçük sayfa, en sevdiğim hikayenin özeti.",
+    firstPhoto:{image:"",caption:"İlk fotoğrafımız",date:"Tarih"},
+    stats:[{value:"482",label:"Gün birlikte"},{value:"24.810",label:"Mesaj"},{value:"365",label:"Gün birlikte uyandık"},{value:"∞",label:"Birbirimizi gülümsettik"}],
+    firsts:[{icon:"☕",label:"İlk kahve",note:"O küçük masada",date:"12.03.2024"},{icon:"📸",label:"İlk foto",note:"Yan yana ilk kare",date:"20.03.2024"},{icon:"🤝",label:"İlk barışma",note:"Aynı tarafta olduk",date:"02.04.2024"},{icon:"🌊",label:"İlk tatil",note:"Deniz kenarı kaçamağı",date:"18.07.2024"}],
+    quiz:[{q:"İlk buluşmamız nerede oldu?",options:[{text:"Sahil kenarı",correct:false},{text:"O küçük kafe",correct:true},{text:"Parkta",correct:false}]}],
+    song:{title:"Şarkı Adı",artist:"Sanatçı",quote:"Bu şarkı çaldığında aklıma hep aynı an geliyor."},
+    memories:[{image:"",note:"İlk anınız.",place:"Anı 1",date:"Tarih"},{image:"",note:"Gülümseten bir anı.",place:"Anı 2",date:"Tarih"}],
+    places:[{name:"İlk buluşma",note:"O günün detayı",date:"Tarih"}],
+    gift:{emoji:"🎁",title:"Sana küçük bir sürprizim var",note:"Buraya gerçek sürprizi yaz."},
+    finale:{date:"14 Şubat 2026", message:"Seni sevmek, hayatımın en güzel alışkanlığı."}
+  };
+
+  const $ = (id)=>document.getElementById(id);
+  const nowStr = ()=> new Date().toLocaleString('tr-TR');
+  const getPass = ()=> localStorage.getItem(ADMIN_KEY) || DEFAULT_PASS;
+  const setPass = (v)=> localStorage.setItem(ADMIN_KEY, v);
+  const isAuthed = ()=> sessionStorage.getItem(SESSION_KEY) === '1';
+  const setAuthed = (v)=> v ? sessionStorage.setItem(SESSION_KEY,'1') : sessionStorage.removeItem(SESSION_KEY);
+  const esc = (s)=>String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const normSlug = (s)=>String(s||'').trim().toLowerCase().replace(/[^a-z0-9-_]+/g,'-').replace(/^-+|-+$/g,'');
+  const pageUrl = (slug)=> location.origin + '/' + encodeURIComponent(slug);
+  const configUrl = (slug)=> location.origin + '/config.html?p=' + encodeURIComponent(slug);
+  function setStatus(id,msg,ok){ const el=$(id); el.textContent=msg; el.className='small ' + (ok?'ok':''); }
+
+  function showApp(){
+    $('loginView').classList.toggle('hidden', isAuthed());
+    $('appView').classList.toggle('hidden', !isAuthed());
+    $('statHost').textContent = location.host || 'local';
+    if(isAuthed()) render();
+  }
+
+  $('loginBtn').onclick = ()=>{
+    const v = $('adminPass').value;
+    if(v === getPass()){ setAuthed(true); $('adminPass').value=''; showApp(); }
+    else setStatus('loginStatus','Şifre yanlış.', false);
+  };
+  $('adminPass').addEventListener('keydown', (e)=>{ if(e.key==='Enter') $('loginBtn').click(); });
+  $('logoutBtn').onclick = ()=>{ setAuthed(false); showApp(); };
+
+  $('changePassBtn').onclick = ()=>{
+    const v = $('newAdminPass').value.trim();
+    if(v.length < 4){ setStatus('settingsStatus','Şifre en az 4 karakter olsun.', false); return; }
+    setPass(v); $('newAdminPass').value=''; setStatus('settingsStatus','Şifre güncellendi.', true);
+  };
+
+  function listRecords(){
+    const out=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(!k || !k.startsWith('lovewrapped:')) continue;
+      if(k.startsWith('lovewrapped:admin:')) continue;
+      try{
+        const d = JSON.parse(localStorage.getItem(k) || 'null');
+        if(!d || typeof d !== 'object') continue;
+        const slug = d.slug || k.replace('lovewrapped:','');
+        out.push({key:k, slug, name:d.coupleName||'', pin:d.pin||'', updated:d.updatedAt||'', data:d});
+      }catch(e){}
+    }
+    out.sort((a,b)=> (b.updated||'').localeCompare(a.updated||'') || a.slug.localeCompare(b.slug));
+    return out;
+  }
+
+  function render(){
+    const items=listRecords();
+    $('statCount').textContent = String(items.length);
+    const rows=$('rows'); rows.innerHTML='';
+    $('empty').classList.toggle('hidden', items.length!==0);
+    for(const item of items){
+      const tr=document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="slug">${esc(item.slug)}</span><div class="muted">${esc(pageUrl(item.slug))}</div></td>
+        <td>${esc(item.name)}</td>
+        <td>${esc(item.pin)}</td>
+        <td class="muted">${esc(item.updated || '-')}</td>
+        <td>
+          <div class="actions" style="margin-top:0">
+            <a class="btn" href="${esc(configUrl(item.slug))}">Düzenle</a>
+            <a class="btn" href="${esc(pageUrl(item.slug))}" target="_blank">Aç</a>
+            <button type="button" data-act="copy" data-slug="${esc(item.slug)}">Link kopyala</button>
+            <button type="button" data-act="form" data-slug="${esc(item.slug)}">Form kopyala</button>
+            <button type="button" class="danger" data-act="del" data-slug="${esc(item.slug)}">Sil</button>
+          </div>
+        </td>`;
+      rows.appendChild(tr);
+    }
+  }
+
+  function buildForm(slug){
+    const u=pageUrl(slug); const c=configUrl(slug);
+    return `LoveWrapped için birkaç bilgi rica ediyorum 💌\n\n1) Çift isimleri (ekranda görünecek):\n2) Başlangıç tarihiniz:\n3) PIN (4 hane):\n4) 4-6 istatistik (sayı + etiket):\n5) 4-8 anı (kısa not + tarih + varsa foto):\n6) 3 yer (isim + kısa not + tarih):\n7) "Yılın ilkleri" için 4 madde (ikon/başlık/not/tarih):\n8) Şarkımız (ad + sanatçı) ve kısa cümle:\n9) Final mesajı + tarih:\n10) Kapak/fotoğraflar (varsa):\n\nSizin özel linkiniz: ${u}\n(Düzenleme: ${c})`;
+  }
+
+  $('rows').addEventListener('click', async (e)=>{
+    const btn=e.target.closest('button[data-act]'); if(!btn) return;
+    const slug=btn.dataset.slug; const act=btn.dataset.act;
+    if(act==='copy'){ await navigator.clipboard.writeText(pageUrl(slug)); setStatus('createStatus','Link kopyalandı: '+slug, true); }
+    if(act==='form'){ await navigator.clipboard.writeText(buildForm(slug)); setStatus('createStatus','Müşteri formu kopyalandı: '+slug, true); }
+    if(act==='del'){
+      if(!confirm(`"${slug}" kaydı silinsin mi?`)) return;
+      localStorage.removeItem('lovewrapped:'+slug);
+      setStatus('createStatus','Silindi: '+slug, true);
+      render();
+    }
+  });
+
+  $('createBtn').onclick = ()=>{
+    const slug = normSlug($('newSlug').value);
+    const name = $('newName').value.trim();
+    const pin = $('newPin').value.trim() || '1402';
+    const startDate = $('newDate').value.trim() || DEFAULT_DATA.startDate;
+    if(!slug){ setStatus('createStatus','Slug gerekli. Örn: umutbuket', false); return; }
+    if(['kaeru','config','analiz','index','404','data'].includes(slug)){ setStatus('createStatus','Bu slug rezerve. Başka bir slug seç.', false); return; }
+    const key='lovewrapped:'+slug;
+    if(localStorage.getItem(key) && !confirm(`"${slug}" zaten var. Üzerine yazılsın mı?`)) return;
+    const d = structuredClone(DEFAULT_DATA);
+    d.slug = slug;
+    d.coupleName = name || slug;
+    d.monogram = (name || slug).split(/\s*&\s*|\s+ve\s+|\s+/i).filter(Boolean).slice(0,2).map(s=>s[0]?.toUpperCase()||'').join(' & ') || '♡';
+    d.pin = pin;
+    d.startDate = startDate;
+    d.updatedAt = nowStr();
+    localStorage.setItem(key, JSON.stringify(d));
+    setStatus('createStatus',`Oluşturuldu. Link: ${pageUrl(slug)}`, true);
+    $('newSlug').value=''; $('newName').value=''; $('newPin').value=''; $('newDate').value='';
+    render();
+  };
+  $('clearFormBtn').onclick = ()=>{ ['newSlug','newName','newPin','newDate'].forEach(id=>$(id).value=''); setStatus('createStatus','Form temizlendi.', true); };
+  $('refreshBtn').onclick = render;
+
+  $('exportBtn').onclick = ()=>{
+    const items=listRecords().map(i=>i.data);
+    const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(), items}, null, 2)], {type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='lovewrapped-kayitlar.json'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('importBtn').onclick = ()=>$('importFile').click();
+  $('importFile').addEventListener('change', async (e)=>{
+    const file=e.target.files && e.target.files[0]; if(!file) return;
+    try{
+      const raw=JSON.parse(await file.text());
+      const items = Array.isArray(raw) ? raw : (Array.isArray(raw.items) ? raw.items : []);
+      let count=0;
+      for(const d of items){
+        if(!d || typeof d!=='object') continue;
+        const slug = normSlug(d.slug || ''); if(!slug) continue;
+        d.slug = slug; d.updatedAt = d.updatedAt || nowStr();
+        localStorage.setItem('lovewrapped:'+slug, JSON.stringify(d)); count++;
+      }
+      setStatus('createStatus', `${count} kayıt içe aktarıldı.`, true); render();
+    }catch(err){ setStatus('createStatus','JSON okunamadı: '+err.message, false); }
+    e.target.value='';
+  });
+
+  showApp();
+</script>
+</body>
+</html>
