@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoveWrapped Config</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#FAF7F2;--ink:#2C2623;--muted:#786D65;--rose:#C98E8E;--line:rgba(44,38,35,.1);--card:rgba(255,255,255,.78)}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 15% 10%,rgba(201,142,142,.16),transparent 40%),var(--bg);color:var(--ink);font:15px/1.55 'Plus Jakarta Sans',sans-serif}
+    main{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+    h1{font:600 42px/1 'Cormorant Garamond',serif;margin:0 0 6px} p{color:var(--muted);margin:0 0 14px}
+    .card{background:var(--card);border:1px solid #fff;border-radius:22px;padding:18px;box-shadow:0 14px 34px rgba(44,38,35,.06);margin-bottom:14px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media (max-width:700px){.row{grid-template-columns:1fr}}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;font-weight:600}
+    input,textarea{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;color:var(--ink)}
+    textarea{min-height:92px;resize:vertical}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 16px;border-radius:999px;font:600 13px inherit;cursor:pointer;text-decoration:none}
+    button.primary{background:var(--ink);color:#FAF7F2;border-color:var(--ink)}
+    .small{font-size:12px;color:var(--muted)}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#efe7e3;color:#6d5f58;font-size:12px;margin-bottom:10px}
+    pre{white-space:pre-wrap;background:#fff;border:1px solid var(--line);padding:14px;border-radius:14px;font-size:12px;color:#4e4541;overflow:auto}
+    .ok{color:#6f8a74;font-weight:600}
+  </style>
+</head>
+<body>
+<main>
+  <div class="pill">LoveWrapped • <span id="slugLabel"></span></div>
+  <h1>Sayfa ayarları</h1>
+  <p>Bu form kaydı bu cihazın tarayıcısına (localStorage) yazar. Aynı linki müşteriye atmadan önce bu cihazda doldurup kontrol et.</p>
+
+  <div class="card">
+    <div class="row">
+      <div><label>Slug (URL)</label><input id="slug" placeholder="umutbuket" /></div>
+      <div><label>PIN</label><input id="pin" placeholder="1402" /></div>
+      <div><label>Çift adı</label><input id="coupleName" placeholder="Umut & Buket" /></div>
+      <div><label>Monogram</label><input id="monogram" placeholder="U & B" /></div>
+      <div><label>Başlangıç tarihi (ISO)</label><input id="startDate" placeholder="2024-02-14T20:00:00" /></div>
+      <div><label>Final tarihi</label><input id="finaleDate" placeholder="14 Şubat 2026" /></div>
+    </div>
+    <label>Intro başlık</label><input id="introHeading" />
+    <label>Intro notu</label><textarea id="introNote"></textarea>
+    <label>Final mesajı</label><textarea id="finaleMessage"></textarea>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 8px;font:600 28px 'Cormorant Garamond',serif">İçerik (JSON)</h2>
+    <p class="small">İstatistikler, ilkler, anılar, yerler, quiz, şarkı ve hediye burada. Kolay düzenleme için JSON.</p>
+    <label>Veri JSON</label>
+    <textarea id="jsonData" style="min-height:320px;font:12px/1.5 ui-monospace,SFMono-Regular,monospace"></textarea>
+    <div class="actions">
+      <button class="primary" id="saveBtn" type="button">Kaydet</button>
+      <button id="previewBtn" type="button">Sayfayı aç</button>
+      <button id="copyLinkBtn" type="button">Müşteri linkini kopyala</button>
+      <button id="copyFormBtn" type="button">Müşteri formunu kopyala</button>
+      <button id="resetBtn" type="button">Varsayılana dön</button>
+    </div>
+    <div id="status" class="small" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0 0 8px;font:600 28px 'Cormorant Garamond',serif">Müşteri formu (kopyala-gönder)</h2>
+    <pre id="formText"></pre>
+  </div>
+</main>
+<script>
+  const DEFAULT = {
+    pin:"1402", coupleName:"İsim & İsim", slug:"ornek", monogram:"A & B", startDate:"2024-02-14T20:00:00",
+    introHeading:"İyi ki.", introNote:"Bu küçük sayfa, en sevdiğim hikayenin özeti.",
+    firstPhoto:{image:"",caption:"İlk fotoğrafımız",date:"Tarih"},
+    stats:[{value:"482",label:"Gün birlikte"},{value:"24.810",label:"Mesaj"},{value:"365",label:"Gün birlikte uyandık"},{value:"∞",label:"Birbirimizi gülümsettik"}],
+    firsts:[{icon:"☕",label:"İlk kahve",note:"O küçük masada",date:"12.03.2024"},{icon:"📸",label:"İlk foto",note:"Yan yana ilk kare",date:"20.03.2024"},{icon:"🤝",label:"İlk barışma",note:"Aynı tarafta olduk",date:"02.04.2024"},{icon:"🌊",label:"İlk tatil",note:"Deniz kenarı kaçamağı",date:"18.07.2024"}],
+    quiz:[{q:"İlk buluşmamız nerede oldu?",options:[{text:"Sahil kenarı",correct:false},{text:"O küçük kafe",correct:true},{text:"Parkta",correct:false}]}],
+    song:{title:"Şarkı Adı",artist:"Sanatçı",quote:"Bu şarkı çaldığında aklıma hep aynı an geliyor."},
+    memories:[{image:"",note:"İlk anınız.",place:"Anı 1",date:"Tarih"},{image:"",note:"Gülümseten bir anı.",place:"Anı 2",date:"Tarih"}],
+    places:[{name:"İlk buluşma",note:"O günün detayı",date:"Tarih"}],
+    gift:{emoji:"🎁",title:"Sana küçük bir sürprizim var",note:"Buraya gerçek sürprizi yaz."},
+    finale:{date:"14 Şubat 2026", message:"Seni sevmek, hayatımın en güzel alışkanlığı."}
+  };
+  const qp = new URLSearchParams(location.search);
+  const pathSlug = location.pathname.split('/').filter(Boolean)[0] === 'config' ? (location.pathname.split('/').filter(Boolean)[1]||'') : '';
+  function getSlug(){ return (qp.get('p') || pathSlug || DEFAULT.slug).trim().toLowerCase(); }
+  function key(slug){ return 'lovewrapped:' + (slug||'default'); }
+  function load(){
+    const slug=getSlug();
+    let data=null; try{ const raw=localStorage.getItem(key(slug)); if(raw) data=JSON.parse(raw);}catch(e){}
+    if(!data) data = {...structuredClone(DEFAULT), slug};
+    data.slug = slug;
+    return data;
+  }
+  function fill(d){
+    slugLabel.textContent = d.slug;
+    for (const id of ['slug','pin','coupleName','monogram','startDate','introHeading']) document.getElementById(id).value = d[id]||'';
+    document.getElementById('introNote').value = d.introNote||'';
+    document.getElementById('finaleDate').value = d.finale?.date||'';
+    document.getElementById('finaleMessage').value = d.finale?.message||'';
+    const {pin,coupleName,slug,monogram,startDate,introHeading,introNote, ...rest} = d;
+    // keep finale in rest but also top fields; easier to edit full object
+    document.getElementById('jsonData').value = JSON.stringify(d, null, 2);
+    formText.textContent = buildForm(d.slug);
+  }
+  function collect(){
+    let d;
+    try { d = JSON.parse(document.getElementById('jsonData').value); } catch(e){ alert('JSON hatalı: '+e.message); throw e; }
+    // sync top fields over json
+    d.slug = (document.getElementById('slug').value||d.slug||'ornek').trim().toLowerCase();
+    d.pin = document.getElementById('pin').value || d.pin;
+    d.coupleName = document.getElementById('coupleName').value || d.coupleName;
+    d.monogram = document.getElementById('monogram').value || d.monogram;
+    d.startDate = document.getElementById('startDate').value || d.startDate;
+    d.introHeading = document.getElementById('introHeading').value || d.introHeading;
+    d.introNote = document.getElementById('introNote').value || d.introNote;
+    d.finale = d.finale || {};
+    d.finale.date = document.getElementById('finaleDate').value || d.finale.date;
+    d.finale.message = document.getElementById('finaleMessage').value || d.finale.message;
+    document.getElementById('jsonData').value = JSON.stringify(d, null, 2);
+    return d;
+  }
+  function pageUrl(slug){ return location.origin + '/' + encodeURIComponent(slug); }
+  function configUrl(slug){ return location.origin + '/config.html?p=' + encodeURIComponent(slug); }
+  function buildForm(slug){
+    const u = pageUrl(slug); const c = configUrl(slug);
+    return `LoveWrapped için birkaç bilgi rica ediyorum 💌\n\n1) Çift isimleri (ekranda görünecek):\n2) Başlangıç tarihiniz:\n3) PIN (4 hane):\n4) 4-6 istatistik (sayı + etiket):\n5) 4-8 anı (kısa not + tarih + varsa foto):\n6) 3 yer (isim + kısa not + tarih):\n7) "Yılın ilkleri" için 4 madde (ikon/başlık/not/tarih):\n8) Şarkımız (ad + sanatçı) ve kısa cümle:\n9) Final mesajı + tarih:\n10) Kapak/fotoğraflar (varsa):\n\nSizin özel linkiniz: ${u}\n(Düzenleme: ${c})`;
+  }
+  function setStatus(msg, ok){ const s=document.getElementById('status'); s.textContent=msg; s.className = 'small ' + (ok?'ok':''); }
+  document.getElementById('saveBtn').onclick = ()=>{ const d=collect(); localStorage.setItem(key(d.slug), JSON.stringify(d)); setStatus('Kaydedildi: '+key(d.slug), true); fill(d); if(d.slug !== getSlug()) location.href = configUrl(d.slug); };
+  document.getElementById('previewBtn').onclick = ()=>{ const d=collect(); localStorage.setItem(key(d.slug), JSON.stringify(d)); location.href = pageUrl(d.slug); };
+  document.getElementById('copyLinkBtn').onclick = async ()=>{ const d=collect(); await navigator.clipboard.writeText(pageUrl(d.slug)); setStatus('Müşteri linki kopyalandı.', true); };
+  document.getElementById('copyFormBtn').onclick = async ()=>{ const d=collect(); await navigator.clipboard.writeText(buildForm(d.slug)); setStatus('Müşteri formu kopyalandı.', true); };
+  document.getElementById('resetBtn').onclick = ()=>{ const slug=getSlug(); localStorage.removeItem(key(slug)); fill({...structuredClone(DEFAULT), slug}); setStatus('Varsayılana dönüldü (bu slug için local kayıt silindi).', true); };
+  fill(load());
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "pin": "1402",
+  "coupleName": "Umut & Buket",
+  "slug": "ornek",
+  "monogram": "U & B",
+  "startDate": "2024-02-14T20:00:00",
+  "introHeading": "İyi ki.",
+  "introNote": "Bu küçük sayfa, en sevdiğim hikayenin özeti.",
+  "firstPhoto": { "image": "", "caption": "İlk fotoğrafımız", "date": "Tarih ekle" },
+  "stats": [
+    { "value": "482", "label": "Gün birlikte" },
+    { "value": "24.810", "label": "Mesaj" },
+    { "value": "365", "label": "Gün birlikte uyandık" },
+    { "value": "∞", "label": "Birbirimizi gülümsettik" }
+  ],
+  "firsts": [
+    { "icon": "☕", "label": "İlk kahve", "note": "O küçük masada", "date": "12.03.2024" },
+    { "icon": "📸", "label": "İlk foto", "note": "Yan yana ilk kare", "date": "20.03.2024" },
+    { "icon": "🤝", "label": "İlk barışma", "note": "Aynı tarafta olduk", "date": "02.04.2024" },
+    { "icon": "🌊", "label": "İlk tatil", "note": "Deniz kenarı kaçamağı", "date": "18.07.2024" }
+  ],
+  "quiz": [
+    { "q": "İlk buluşmamız nerede oldu?", "options": [ {"text":"Sahil kenarı","correct":false}, {"text":"O küçük kafe","correct":true}, {"text":"Parkta","correct":false} ] },
+    { "q": "En çok söylediğim laf?", "options": [ {"text":"Acıktım","correct":false}, {"text":"İyi ki varsın","correct":true}, {"text":"Birazdan geliyorum","correct":false} ] }
+  ],
+  "song": { "title": "Şarkı Adı", "artist": "Sanatçı", "quote": "Bu şarkı çaldığında aklıma hep aynı an geliyor." },
+  "memories": [
+    { "image": "", "note": "Buraya ilk anınızı yazın. Kısa ve gerçek bir cümle yeter.", "place": "Anı 1", "date": "Tarih" },
+    { "image": "", "note": "Gülümseten bir anı. Birlikte güldüğünüz bir detay.", "place": "Anı 2", "date": "Tarih" }
+  ],
+  "places": [
+    { "name": "İlk buluşma", "note": "O günün küçük bir detayı", "date": "Tarih" },
+    { "name": "En çok güldüğümüz yer", "note": "Neden unutulmadı?", "date": "Tarih" }
+  ],
+  "gift": { "emoji": "🎁", "title": "Sana küçük bir sürprizim var", "note": "Buraya gerçek sürprizini yaz. Bir mektup, bir plan ya da bir söz olabilir." },
+  "finale": { "date": "14 Şubat 2026", "message": "Seni sevmek, hayatımın en güzel alışkanlığı." }
+}

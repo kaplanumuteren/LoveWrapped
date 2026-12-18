@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LoveWrapped</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-strong: rgba(255, 255, 255, 0.92);
+      --ink: #2C2623;
+      --muted: #786D65;
+      --rose: #C98E8E;
+      --rose-soft: #F3E4E2;
+      --sage: #7E9281;
+      --sage-soft: #E5ECE6;
+      --champagne: #D4B483;
+      --border: rgba(44, 38, 35, 0.08);
+      --shadow: 0 18px 45px rgba(44, 38, 35, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #EFEAE2;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .serif {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(201, 142, 142, 0.18), transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(126, 146, 129, 0.18), transparent 48%),
+        var(--bg);
+      box-shadow: 0 0 60px rgba(44, 38, 35, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* PIN Lock Screen */
+    .lock-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 32px 28px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(201, 142, 142, 0.22), transparent 55%),
+        var(--bg);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .lock-screen.hidden {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+
+    .monogram {
+      width: 72px;
+      height: 72px;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      margin-bottom: 18px;
+      color: var(--ink);
+    }
+
+    .lock-tag {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .lock-title {
+      font-size: 34px;
+      line-height: 1.1;
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    .lock-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 28px;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(44, 38, 35, 0.28);
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--ink);
+      border-color: var(--ink);
+      transform: scale(1.1);
+    }
+
+    .pin-error {
+      min-height: 20px;
+      font-size: 12.5px;
+      color: #A85757;
+      margin-bottom: 12px;
+    }
+
+    .shake {
+      animation: shakeX 0.35s ease;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 264px;
+    }
+
+    .key-btn {
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .key-btn:active {
+      transform: scale(0.95);
+      background: var(--surface-strong);
+    }
+
+    .key-btn.ghost {
+      font-size: 13px;
+      color: var(--muted);
+      background: transparent;
+      border-color: transparent;
+    }
+
+    /* Story Header & Progress */
+    .story-header {
+      position: relative;
+      z-index: 20;
+      padding: 14px 16px 8px;
+    }
+
+    .progress-row {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(44, 38, 35, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Slide Viewport */
+    .slides-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 14px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: safe center;
+      opacity: 0;
+      transform: translateX(28px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.38s ease, transform 0.38s ease;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-28px) scale(0.985);
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      font-size: 32px;
+      line-height: 1.12;
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    .slide-desc {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Counter Grid */
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .counter-box {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .counter-num {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .counter-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Photo Frame */
+    .photo-card {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .photo-box {
+      width: 100%;
+      aspect-ratio: 4 / 4.2;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--rose-soft), var(--sage-soft));
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-caption {
+      padding: 12px 6px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .stat-item {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 14px;
+    }
+
+    .stat-val {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Quiz */
+    .quiz-q {
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .quiz-prompt {
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 10px;
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quiz-opt.selected {
+      background: var(--ink);
+      color: #FAF7F2;
+      border-color: var(--ink);
+    }
+
+    /* Song Card */
+    .vinyl {
+      width: 112px;
+      height: 112px;
+      border-radius: 999px;
+      margin: 0 auto 16px;
+      background:
+        radial-gradient(circle, var(--bg) 0 18%, #2C2623 19% 46%, #3A322E 47% 48%, #2C2623 49% 72%, #3A322E 73% 74%, #2C2623 75% 100%);
+      box-shadow: var(--shadow);
+      animation: spinSlow 10s linear infinite;
+      animation-play-state: paused;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .lyric-quote {
+      font-style: italic;
+      font-size: 20px;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 12px 0 0;
+    }
+
+    /* Stacked Memory Deck */
+    .deck-wrap {
+      position: relative;
+      height: 310px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+    }
+
+    .deck-img {
+      flex: 1;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--rose-soft), var(--sage-soft));
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 14px;
+    }
+
+    .deck-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .deck-meta {
+      padding: 10px 4px 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    /* Places */
+    .place-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .place-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .place-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--rose);
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Scratch Card */
+    .scratch-box {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .scratch-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      transition: opacity 0.45s ease;
+    }
+
+    .scratch-canvas.revealed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Wishes Checklist */
+    .wish-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      margin-bottom: 9px;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .wish-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(44, 38, 35, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .wish-item.done .wish-box {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #fff;
+    }
+
+    .wish-item.done .wish-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* 9:16 Story Finale */
+    .story-finale {
+      background:
+        linear-gradient(165deg, rgba(243, 228, 226, 0.85), rgba(250, 247, 242, 0.95) 48%, rgba(229, 236, 230, 0.85));
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .story-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .story-mini-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 6px;
+    }
+
+    .brand-mark {
+      margin-top: 14px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Bottom Controls */
+    .story-footer {
+      position: relative;
+      z-index: 20;
+      padding: 10px 18px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Firsts strip */
+    .firsts-strip { display:flex; gap:10px; overflow-x:auto; padding:4px 2px 8px; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
+    .firsts-strip::-webkit-scrollbar { display:none; }
+    .first-card { min-width:132px; scroll-snap-align:start; background:var(--surface); border:1px solid rgba(255,255,255,0.9); border-radius:18px; padding:14px 14px 12px; box-shadow:0 8px 20px rgba(44,38,35,0.04); }
+    .first-icon { font-size:20px; margin-bottom:8px; display:block; }
+    .first-label { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--rose); font-weight:600; margin-bottom:4px; }
+    .first-note { font-size:17px; color:var(--ink); line-height:1.35; margin-bottom:6px; font-family:'Cormorant Garamond',serif; }
+    .first-date { font-size:11px; color:var(--muted); }
+
+    /* Story share / mode */
+    .mode-toggle { display:inline-flex; gap:6px; margin:0 auto 12px; background:rgba(44,38,35,0.05); padding:4px; border-radius:999px; }
+    .mode-btn { border:0; background:transparent; color:var(--muted); font:inherit; font-size:11px; font-weight:600; padding:8px 12px; border-radius:999px; cursor:pointer; }
+    .mode-btn.active { background:#fff; color:var(--ink); box-shadow:0 4px 10px rgba(44,38,35,0.06); }
+    .share-row { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+    .share-btn { border:1px solid var(--border); background:var(--surface-strong); color:var(--ink); font:inherit; font-size:12px; font-weight:600; padding:10px 14px; border-radius:999px; cursor:pointer; }
+    .share-btn.primary { background:var(--ink); color:#FAF7F2; border-color:var(--ink); }
+    .story-preview-wrap { margin-top:10px; display:none; }
+    .story-preview-wrap.show { display:block; }
+    .story-preview-wrap img { width:100%; border-radius:16px; border:1px solid var(--border); background:#fff; }
+    .preview-label { font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; text-align:center; }
+    .config-link { color:var(--muted); text-decoration:none; font-size:11px; border-bottom:1px solid rgba(44,38,35,0.2); }
+
+    .nav-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .page-counter {
+      font-size: 12.5px;
+      color: var(--muted);
+      min-width: 54px;
+      text-align: center;
+    }
+    .vinyl.playing { animation-play-state: running; }
+    .photo-box:has(img) { padding: 0; }
+    .photo-box { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+    .deck-card { background: #fff; transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease; will-change: transform; }
+    .deck-wrap { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+    .deck-wrap:active { cursor: grabbing; }
+    .deck-img img { pointer-events: none; -webkit-user-drag: none; }
+    .deck-img { position: relative; min-height: 0; }
+    .deck-img img { position: absolute; inset: 0; object-position: center 65%; }
+    .photo-box img { min-height: 0; object-position: center 65%; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .vinyl { animation: none; } }
+    .story-footer { justify-content: space-between; padding: 8px 22px calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .page-counter { text-align: left; }
+    .swipe-hint { font-size: 12.5px; color: var(--muted); transition: opacity 0.5s ease; }
+    .swipe-hint.gone { opacity: 0; }
+    .slides-stage { touch-action: pan-y; }
+    .deck-hint { position: absolute; right: 22px; top: 22px; z-index: 3; background: rgba(44, 38, 35, 0.82); color: #FAF7F2; font-size: 12px; font-weight: 500; padding: 7px 12px; border-radius: 999px; pointer-events: none; box-shadow: 0 6px 16px rgba(44, 38, 35, 0.25); }
+    .deck-card.top-card .deck-hint { animation: hintPulse 1.8s ease-in-out infinite; }
+    .slide.active .deck-wrap:not(.touched) .top-card { animation: nudge 2.4s ease-in-out 0.5s 2; }
+    @keyframes nudge { 0%, 100% { translate: 0 0; } 18% { translate: -16px 0; } 36% { translate: 0 0; } 54% { translate: -10px 0; } 72% { translate: 0 0; } }
+    @keyframes hintPulse { 50% { transform: scale(1.07); } }
+    @media (prefers-reduced-motion: reduce) { .deck-card.top-card .deck-hint, .slide.active .deck-wrap:not(.touched) .top-card { animation: none; } }
+    /* Kazı kazan bileti */
+    .ticket { position: relative; width: 100%; filter: drop-shadow(0 14px 26px rgba(44, 38, 35, 0.16)); }
+    .scratch-box { height: 214px; border: 0; box-shadow: none; padding: 20px 26px; gap: 3px;
+      background: radial-gradient(circle at 50% 0%, #fff 0%, #FBF3EE 70%, #F6E8E3 100%);
+      -webkit-mask: radial-gradient(circle 12px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+      mask: radial-gradient(circle 12px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 12px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat; }
+    .scratch-box::after { content: ""; position: absolute; inset: 10px 14px; border: 1.5px dashed rgba(201, 142, 142, 0.5); border-radius: 16px; pointer-events: none; z-index: 1; }
+    .scratch-canvas { z-index: 2; cursor: grab; }
+    .gift-ico { width: 46px; height: 46px; margin-bottom: 4px; }
+    .gift-label { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--rose); font-weight: 600; }
+    .gift-title { font-size: 27px; font-weight: 600; line-height: 1.1; margin-top: 2px; }
+    .gift-sub { font-size: 13px; color: var(--muted); max-width: 250px; line-height: 1.45; margin-top: 4px; }
+    .scratch-box.won .gift-ico { animation: giftPop 0.8s cubic-bezier(0.2, 1.6, 0.4, 1); }
+    .scratch-box.won .gift-title, .scratch-box.won .gift-sub { animation: giftRise 0.7s ease both 0.12s; }
+    @keyframes giftPop { from { transform: scale(0.3) rotate(-14deg); } }
+    @keyframes giftRise { from { opacity: 0; transform: translateY(8px); } }
+    .spark { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5px 0 0 -5px; z-index: 5; pointer-events: none;
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+
+    /* Dilek fenerleri */
+    .wish-zone { display: flex; flex-direction: column; gap: 12px; }
+    .sky { position: relative; height: 290px; border-radius: 26px; overflow: hidden; box-shadow: 0 16px 36px rgba(34, 24, 62, 0.28);
+      background: linear-gradient(180deg, #171236 0%, #2f2556 38%, #7a4a74 72%, #e3a384 100%); }
+    .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 3.4s ease-in-out infinite; }
+    @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+    .moon { position: absolute; top: 20px; right: 28px; width: 30px; height: 30px; border-radius: 50%; background: #FFF4D6; box-shadow: 0 0 26px 10px rgba(255, 238, 190, 0.28); }
+    .hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 74px; z-index: 3; pointer-events: none; }
+    .sky-hint { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 4; text-align: center; color: rgba(255, 255, 255, 0.78); font-size: 12.5px; letter-spacing: 0.02em; transition: opacity 0.6s ease; }
+    .sky-hint.gone { opacity: 0; }
+    .ambient { position: absolute; bottom: -24px; left: var(--x); width: 13px; height: 16px; z-index: 1; border-radius: 50% 50% 18% 18% / 44% 44% 10% 10%; opacity: 0;
+      background: radial-gradient(ellipse at 50% 85%, #fff0b8, #ffb85a); box-shadow: 0 0 10px 4px rgba(255, 186, 96, 0.55);
+      animation: ambientRise var(--d) linear infinite var(--delay); animation-play-state: paused; }
+    .slide.active .ambient { animation-play-state: running; }
+    @keyframes ambientRise { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 12% { opacity: 0.8; } 70% { opacity: 0.7; } 100% { transform: translate(var(--dx), -340px) scale(0.55); opacity: 0; } }
+    .lantern { position: absolute; bottom: -6px; left: var(--x); width: 100px; margin-left: -50px; z-index: 2; pointer-events: none; will-change: transform, opacity; }
+    .lantern-sway { animation: lanternSway 3.4s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+    .lantern-body { width: 100px; height: 122px; padding: 24px 13px 16px; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; overflow-wrap: anywhere;
+      border-radius: 50% 50% 16% 16% / 44% 44% 9% 9%;
+      font-family: 'Cormorant Garamond', serif; font-size: 14px; line-height: 1.12; font-weight: 600; color: var(--ink-l, #5b2a12);
+      background: repeating-linear-gradient(90deg, rgba(110, 45, 10, 0.1) 0 1px, transparent 1px 16px), radial-gradient(ellipse at 50% 90%, var(--l1, #fff3c0) 0%, var(--l2, #ffc65f) 52%, var(--l3, #ea8a3a) 100%);
+      box-shadow: 0 0 36px 14px var(--glow, rgba(255, 186, 90, 0.5)), inset 0 -20px 24px rgba(255, 255, 255, 0.3), inset 0 10px 14px rgba(90, 30, 10, 0.18); }
+    .lantern-flame { width: 12px; height: 15px; margin: -4px auto 0; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #fff4c8; box-shadow: 0 0 16px 8px rgba(255, 214, 120, 0.9); animation: flicker 0.35s ease-in-out infinite alternate; }
+    @keyframes flicker { from { transform: scale(1, 1); } to { transform: scale(0.88, 1.1); } }
+    @keyframes lanternSway { from { transform: translateX(-9px) rotate(-3deg); } to { transform: translateX(9px) rotate(3deg); } }
+    .wish-form { display: flex; gap: 8px; }
+    .wish-form input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--surface-strong); border-radius: 16px; padding: 13px 14px; font: inherit; font-size: 16px; color: var(--ink); -webkit-user-select: text; user-select: text; }
+    .wish-form input:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+    .wish-form button { border: 0; border-radius: 16px; background: var(--ink); color: #FAF7F2; font: inherit; font-size: 13.5px; font-weight: 500; padding: 0 18px; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { .lantern-sway, .lantern-flame, .star, .ambient { animation: none; } .ambient { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- PIN Lock Screen -->
+    <section class="lock-screen" id="lockScreen">
+      <div class="monogram serif" id="lockMonogram">E &amp; D</div>
+      <div class="lock-tag">Sadece İkiniz İçin</div>
+      <h1 class="lock-title serif">Bizim Özetimiz</h1>
+      <p class="lock-sub">Bu özel sayfayı açmak için ikinizin bildiği 4 haneli şifreyi gir.</p>
+
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+
+      <div class="pin-error" id="pinError"></div>
+
+      <div class="keypad" id="keypad">
+        <button class="key-btn" data-key="1">1</button>
+        <button class="key-btn" data-key="2">2</button>
+        <button class="key-btn" data-key="3">3</button>
+        <button class="key-btn" data-key="4">4</button>
+        <button class="key-btn" data-key="5">5</button>
+        <button class="key-btn" data-key="6">6</button>
+        <button class="key-btn" data-key="7">7</button>
+        <button class="key-btn" data-key="8">8</button>
+        <button class="key-btn" data-key="9">9</button>
+        <button class="key-btn ghost" data-key="clear">Temizle</button>
+        <button class="key-btn" data-key="0">0</button>
+        <button class="key-btn ghost" data-key="back">Sil</button>
+      </div>
+    </section>
+
+    <!-- Story Header -->
+    <header class="story-header" id="storyHeader">
+      <div class="progress-row" id="progressRow"></div>
+      <div class="top-meta">
+        <span id="coupleTitle">Elif &amp; Deniz</span>
+        <span>
+          <button class="pill-btn" id="musicBtn" type="button">♪ Müziği aç</button>
+          <button class="pill-btn" id="lockBtn" type="button">Kilitle</button>
+        </span>
+      </div>
+    </header>
+
+    <!-- Slides Stage -->
+    <main class="slides-stage" id="slidesStage">
+      <!-- 1. Intro + Live Counter -->
+      <section class="slide active" data-slide="0">
+        <div class="eyebrow">01 / Bizim Hikayemiz</div>
+        <h2 class="slide-title serif" id="introHeading">Birlikte geçen her an...</h2>
+        <p class="slide-desc" id="introNote">
+          Gündelik telaşların arasında en sevdiğim durak hep senin yanın oldu.
+        </p>
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">Birlikte geçen süre</div>
+          <div class="counter-grid">
+            <div class="counter-box">
+              <div class="counter-num" id="cDays">0</div>
+              <div class="counter-lbl">Gün</div>
+            </div>
+            <div class="counter-box">
+              <div class="counter-num" id="cHours">0</div>
+              <div class="counter-lbl">Saat</div>
+            </div>
+            <div class="counter-box">
+              <div class="counter-num" id="cMins">0</div>
+              <div class="counter-lbl">Dakika</div>
+            </div>
+            <div class="counter-box">
+              <div class="counter-num" id="cSecs">0</div>
+              <div class="counter-lbl">Saniye</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. First Photo of the Year -->
+      <section class="slide" data-slide="1">
+        <div class="eyebrow">02 / Yılın İlk Karesi</div>
+        <h2 class="slide-title serif">Her şey böyle başladı</h2>
+        <p class="slide-desc">Yılın ilk sayfalarına bıraktığımız en samimi kare.</p>
+        <div class="photo-card">
+          <div class="photo-box" id="firstPhotoBox"></div>
+          <div class="photo-caption">
+            <strong id="firstPhotoCaption" style="font-size:14px;">Soğuk bir akşam kahvesi</strong>
+            <span id="firstPhotoDate" style="font-size:12px; color:var(--muted);">Ocak</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Numbers -->
+      <section class="slide" data-slide="2">
+        <div class="eyebrow">03 / Sayılarla Biz</div>
+        <h2 class="slide-title serif">Küçük rakamlar, büyük anılar</h2>
+        <p class="slide-desc">Birlikte biriktirdiğimiz o tatlı detaylardan bazıları.</p>
+        <div class="stats-grid" id="statsGrid"></div>
+      </section>
+
+      <section class="slide" id="chatSlide">
+        <div class="eyebrow">00 / Sohbetiniz</div>
+        <h2 class="slide-title serif">Mesajların söylediği</h2>
+        <p class="slide-desc">WhatsApp sohbetinizden çıkan küçük özet.</p>
+        <div class="card" style="text-align:center; margin-bottom:12px;">
+          <div class="serif" id="chatTotal" style="font-size:44px; font-weight:600;"></div>
+          <div style="font-size:12.5px; color:var(--muted);" id="chatWho"></div>
+        </div>
+        <div class="stats-grid" id="chatGrid"></div>
+      </section>
+
+      <!-- 4. Couple Quiz ("En"ler) -->
+      <section class="slide" data-slide="3">
+        <div class="eyebrow">04 / Çiftin "En"leri</div>
+        <h2 class="slide-title serif">Bunu en iyi biz biliriz</h2>
+        <p class="slide-desc">Seçeneklere dokunup kendi cevaplarınızı işaretleyin.</p>
+        <div id="quizContainer"></div>
+      </section>
+
+      <!-- 5. Our Song -->
+      <section class="slide" data-slide="4">
+        <div class="eyebrow">05 / Bizim Şarkımız</div>
+        <h2 class="slide-title serif">Bu yılın fon müziği</h2>
+        <p class="slide-desc">Ne zaman duysak aklımıza direkt o anı getiren parça.</p>
+        <div class="card" style="text-align:center;">
+          <div class="vinyl" id="vinyl"></div>
+          <div id="songTitle" style="font-size:17px; font-weight:600;"></div>
+          <div id="songArtist" style="font-size:13px; color:var(--muted); margin-top:2px;"></div>
+          <p class="lyric-quote serif" id="songQuote"></p>
+        </div>
+      </section>
+
+      <!-- 6. Stacked Memory Deck -->
+      <section class="slide" data-slide="5">
+        <div class="eyebrow">06 / En Güzel Anlar</div>
+        <h2 class="slide-title serif">Yılın kareleri</h2>
+        <div class="deck-wrap" id="deckWrap" style="margin-top:14px"></div>
+        <div style="text-align:center; font-size:12.5px; color:var(--muted);" id="deckCounter">1 / 4</div>
+      </section>
+
+      <!-- 7. Places Visited -->
+      <section class="slide" data-slide="6">
+        <div class="eyebrow">07 / Rotalarımız</div>
+        <h2 class="slide-title serif">Birlikte iz bıraktığımız yerler</h2>
+        <p class="slide-desc">Yolun nereye çıktığından çok kiminle yürüdüğümüz.</p>
+        <div class="card" id="placesList"></div>
+      </section>
+
+      <!-- 8. Scratch-Off Surprise -->
+      <section class="slide" data-slide="7">
+        <div class="eyebrow">08 / Küçük Bir Sürpriz</div>
+        <h2 class="slide-title serif">Kazı ve hediyeni gör</h2>
+        <p class="slide-desc">Altın katmanı kazı, altında ne var gör.</p>
+        <div class="ticket" id="ticket">
+          <div class="scratch-box" id="scratchBox">
+            <svg class="gift-ico" viewBox="0 0 48 48" aria-hidden="true">
+              <rect x="8" y="21" width="32" height="21" rx="4" fill="#C98E8E"/>
+              <rect x="5" y="14" width="38" height="9" rx="3" fill="#DDA9A6"/>
+              <rect x="22" y="14" width="4" height="28" fill="#D4B483"/>
+              <path d="M24 14c-7-10-16-3-9 0 3 1.4 9 0 9 0zM24 14c7-10 16-3 9 0-3 1.4-9 0-9 0z" fill="none" stroke="#D4B483" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+            <div class="gift-label">Sürpriz hediye</div>
+            <div id="giftTitle" class="serif gift-title"></div>
+            <div id="giftSub" class="gift-sub"></div>
+            <canvas class="scratch-canvas" id="scratchCanvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. New Year Wishes -->
+      <section class="slide" data-slide="8">
+        <div class="eyebrow">09 / Yeni Sayfa</div>
+        <h2 class="slide-title serif">Yeni yıl dileğin</h2>
+        <p class="slide-desc">Bir dilek yaz, fener olup göğe karışsın.</p>
+        <div class="wish-zone">
+          <div class="sky" id="sky">
+            <div class="moon"></div>
+            <svg class="hills" viewBox="0 0 330 74" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 42 C40 18 92 32 134 40 S224 22 272 33 S322 30 330 27 V74 H0Z" fill="#33274f"/>
+              <path d="M0 55 C52 38 104 54 162 49 S262 36 330 51 V74 H0Z" fill="#171229"/>
+            </svg>
+            <div class="sky-hint" id="skyHint">Dileğin burada yükselecek</div>
+          </div>
+          <form class="wish-form" id="wishForm" autocomplete="off">
+            <input id="wishInput" type="text" maxlength="50" placeholder="Dileğini yaz…" aria-label="Dileğin" enterkeyhint="send" />
+            <button type="submit">Gönder</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 10. Yılın İlkleri -->
+      <section class="slide" data-slide="9">
+        <div class="eyebrow">10 / Yılın İlkleri</div>
+        <h2 class="slide-title serif">Küçük ilkler, <em>büyük izler.</em></h2>
+        <p class="slide-desc">Bir ilişkinin en tatlı kanıtı: ilkler.</p>
+        <div class="firsts-strip" id="firstsStrip"></div>
+      </section>
+
+      <!-- 11. 9:16 Story Finale -->
+      <section class="slide" data-slide="10">
+        <div class="eyebrow">11 / Story Özeti</div>
+        <h2 class="slide-title serif">Paylaşmalık <em>bir özet.</em></h2>
+        <p class="slide-desc">Modu seç, önizle oluştur ve hikayende paylaş.</p>
+        <div class="mode-toggle" id="storyModeToggle">
+          <button class="mode-btn active" type="button" data-mode="stats">İstatistik Modu</button>
+          <button class="mode-btn" type="button" data-mode="photo">Fotoğraf Modu</button>
+        </div>
+        <div class="story-finale" id="storyFinaleCard">
+          <div class="story-finale-top">
+            <div class="story-badge">LOVE WRAPPED</div>
+            <div class="story-badge" id="finaleDate"></div>
+          </div>
+          <h3 class="story-finale-title serif" id="finaleCouple"></h3>
+          <div id="finaleStatsWrap">
+            <div class="story-mini-grid" id="finaleMiniStats"></div>
+          </div>
+          <div id="finalePhotoWrap" style="display:none; margin-bottom:18px;">
+            <div class="photo-frame" style="margin:0; aspect-ratio:4/5; max-height:280px;">
+              <div class="photo-placeholder" id="finalePhotoBox">
+                <div class="photo-placeholder-icon">♡</div>
+                <div class="photo-placeholder-text">Fotoğraf ekle</div>
+              </div>
+            </div>
+            <div style="text-align:center; font-size:12px; color:var(--muted); margin-top:8px;" id="finalePhotoMeta"></div>
+          </div>
+          <div class="story-message"><p id="finaleMessage"></p></div>
+          <div class="story-footer" style="padding:0; margin-top:6px; position:static;">
+            <span>@ LoveWrapped</span>
+            <span id="finaleFooterNames"></span>
+          </div>
+        </div>
+        <div class="share-row">
+          <button class="share-btn primary" id="shareStoryBtn" type="button">Story olarak paylaş</button>
+          <button class="share-btn" id="downloadStoryBtn" type="button">Önizlemeyi indir</button>
+        </div>
+        <div class="story-preview-wrap" id="storyPreviewWrap">
+          <div class="preview-label">Paylaşım önizlemesi (9:16)</div>
+          <img id="storyPreviewImg" alt="Story önizleme" />
+        </div>
+        <div class="nav-row" style="justify-content:center; margin-top:20px; gap:16px;">
+          <a class="config-link" id="openConfigLink" href="#">Düzenle / Config</a>
+          <button class="btn" id="restartBtn" type="button">Baştan izle</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <footer class="story-footer" id="storyFooter">
+      <div class="page-counter" id="pageCounter">1 / 10</div>
+      <div class="swipe-hint" id="swipeHint">Kaydırarak ilerle</div>
+    </footer>
+  </div>
+
+  <audio id="music" loop preload="none"></audio>
+
+  <script>
+    // HER ÇİFT İÇİN SADECE BU BLOĞU DEĞİŞTİR
+    const DEFAULT_COUPLE_DATA = {
+      pin: "1402",
+      coupleName: "Elif & Deniz",
+      monogram: "E & D",
+      startDate: "2024-02-14T20:00:00",
+      introHeading: "Birlikte geçen her an...",
+      // müzik: dosyayı img klasörüne koy (kullanım hakkın olan bir parça)
+      music: "img/sarki.mp3",
+      // analiz sayfasından kopyaladığın satır; istemiyorsan null yap
+      sohbet: {"isimler":["Elif","Deniz"],"toplam":48213,"adet":[27480,20733],"kelime":"aşkım","emoji":"🥹","saat":23,"seniSeviyorum":312},
+      introNote: "Gündelik telaşların arasında en sevdiğim durak hep senin yanın oldu.",
+      firstPhoto: {
+        image: "img/example.jpg",
+        caption: "Yılın ilk sıcak kahvesi",
+        date: "Ocak"
+      },
+      stats: [
+        { value: "148", label: "Birlikte içilen kahve" },
+        { value: "7", label: "Gezilen şehir & rota" },
+        { value: "34", label: "İzlenen film & dizi" },
+        { value: "19", label: "Birlikte izlenen gün batımı" }
+      ],
+      quiz: [
+        {
+          question: "Film seçerken kim daha kararsız?",
+          options: ["Elif", "Deniz"]
+        },
+        {
+          question: "Tatilde valizi kim son dakikaya bırakır?",
+          options: ["Elif", "Deniz"]
+        },
+        {
+          question: "Sabah ilk uyanıp kahveyi kim ister?",
+          options: ["İkimiz de", "Tabii ki ben"]
+        }
+      ],
+      song: {
+        title: "Seninle Bir Dakika",
+        artist: "Akustik Favorimiz",
+        quote: "“Aynı göğün altında, en sakin yer senin yanın.”"
+      },
+      memories: [
+        {
+          image: "img/example.jpg",
+          title: "Sahilde gün batımı",
+          place: "İzmir • Mayıs"
+        },
+        {
+          image: "img/example.jpg",
+          title: "Yağmurda yakalandığımız akşam",
+          place: "Kadıköy • Temmuz"
+        },
+        {
+          image: "img/example.jpg",
+          title: "Gece yarısı tatlı kaçamağı",
+          place: "Evde • Eylül"
+        },
+        {
+          image: "img/example.jpg",
+          title: "Sonbahar yürüyüşü",
+          place: "Belgrad • Kasım"
+        }
+      ],
+      places: [
+        { title: "İlk uzun kahve sohbeti", meta: "Karaköy • Şubat", note: "Saatlerin nasıl geçtiğini anlamadığımız o ilk masa." },
+        { title: "Hafta sonu kaçamağı", meta: "Cunda • Haziran", note: "Deniz kenarında uyanıp hiç acele etmediğimiz sabah." },
+        { title: "En sevdiğimiz akşam yürüyüşü", meta: "Alsancak • Ekim", note: "Kulaklığın tekini paylaşıp sessizce yürüdüğümüz yol." }
+      ],
+      gift: {
+        title: "Hafta Sonu Küçük Kaçamak",
+        subtitle: "Bavulu hazırla; kahvaltı ve akşam yemeği benden."
+      },
+      finaleNote: "İyi ki varsın; yeni yılda da her sayfa seninle güzel."
+    }
+
+    function getSlugFromPath() {
+      const parts = location.pathname.split('/').filter(Boolean);
+      if (!parts.length) return (new URLSearchParams(location.search).get('p') || '').trim().toLowerCase();
+      if (['config.html','index.html','analiz.html'].includes(parts[0])) return (new URLSearchParams(location.search).get('p') || '').trim().toLowerCase();
+      if (parts[0] === 'config') return (parts[1]||new URLSearchParams(location.search).get('p')||'').trim().toLowerCase();
+      return parts[0].toLowerCase();
+    }
+    function isConfigRoute() {
+      const parts = location.pathname.split('/').filter(Boolean);
+      return parts[0]==='config' || parts[0]==='config.html' || new URLSearchParams(location.search).get('mode') === 'config';
+    }
+    function storageKey(slug) { return 'lovewrapped:' + (slug || 'default'); }
+    function loadCoupleData() {
+      const slug = getSlugFromPath();
+      const key = storageKey(slug || DEFAULT_COUPLE_DATA.slug || 'default');
+      let data = null;
+      try { const raw = localStorage.getItem(key); if (raw) data = JSON.parse(raw); } catch(e) {}
+      if (!data && !slug) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
+      if (!data && slug && slug === (DEFAULT_COUPLE_DATA.slug||'').toLowerCase()) data = JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA));
+      if (!data) data = { ...JSON.parse(JSON.stringify(DEFAULT_COUPLE_DATA)), slug: slug || 'ornek', coupleName: slug || DEFAULT_COUPLE_DATA.coupleName, monogram: '♥' };
+      data.slug = slug || data.slug || 'default';
+      data.firsts = Array.isArray(data.firsts) ? data.firsts : (DEFAULT_COUPLE_DATA.firsts || []);
+      data.stats = Array.isArray(data.stats) ? data.stats : [];
+      data.quiz = Array.isArray(data.quiz) ? data.quiz : [];
+      data.memories = Array.isArray(data.memories) ? data.memories : [];
+      data.places = Array.isArray(data.places) ? data.places : [];
+      data.finale = data.finale && typeof data.finale==='object' ? data.finale : {};
+      if (!data.finale.message && data.finaleNote) data.finale.message = data.finaleNote;
+      if (!data.finale.date) data.finale.date = data.finaleDate || '';
+      data.gift = data.gift || {};
+      data.song = data.song || {};
+      data.firstPhoto = data.firstPhoto || {image:'',caption:'',date:''};
+      return data;
+    }
+    const COUPLE_DATA = loadCoupleData();
+    window.COUPLE_DATA = COUPLE_DATA;
+    window.LW = { getSlugFromPath, storageKey, DEFAULT_COUPLE_DATA, loadCoupleData };;
+
+    // --- PIN Logic ---
+    let enteredPin = "";
+    const lockScreen = document.getElementById("lockScreen");
+    const pinDots = [...document.querySelectorAll(".pin-dot")];
+    const pinError = document.getElementById("pinError");
+
+    const setText=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+    setText("lockMonogram", COUPLE_DATA.monogram || '♡');
+    setText("coupleTitle", COUPLE_DATA.coupleName || 'LoveWrapped');
+
+    function renderPinDots() {
+      pinDots.forEach((dot, idx) => {
+        dot.classList.toggle("filled", idx < enteredPin.length);
+      });
+    }
+
+    document.getElementById("keypad").addEventListener("click", (e) => {
+      const btn = e.target.closest(".key-btn");
+      if (!btn) return;
+      const key = btn.dataset.key;
+      pinError.textContent = "";
+
+      if (key === "clear") {
+        enteredPin = "";
+        renderPinDots();
+        return;
+      }
+      if (key === "back") {
+        enteredPin = enteredPin.slice(0, -1);
+        renderPinDots();
+        return;
+      }
+      if (enteredPin.length < 4) {
+        enteredPin += key;
+        renderPinDots();
+      }
+
+      if (enteredPin.length === 4) {
+        if (enteredPin === COUPLE_DATA.pin) {
+          lockScreen.classList.add("hidden");
+          initScratch();
+          if (!musicBtn.hidden) music.play().catch(() => {});
+        } else {
+          pinError.textContent = "Şifre eşleşmedi, tekrar dene.";
+          const dotsWrap = document.getElementById("pinDots");
+          dotsWrap.classList.remove("shake");
+          void dotsWrap.offsetWidth;
+          dotsWrap.classList.add("shake");
+          setTimeout(() => {
+            enteredPin = "";
+            renderPinDots();
+          }, 260);
+        }
+      }
+    });
+
+    document.getElementById("lockBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      enteredPin = "";
+      renderPinDots();
+      lockScreen.classList.remove("hidden");
+      document.getElementById("music").pause();
+    });
+
+    // --- Populate Content ---
+    document.getElementById("introHeading").textContent = COUPLE_DATA.introHeading;
+    document.getElementById("introNote").textContent = COUPLE_DATA.introNote;
+
+    const firstBox = document.getElementById("firstPhotoBox");
+    if (COUPLE_DATA.firstPhoto.image) {
+      firstBox.innerHTML = `<img src="${COUPLE_DATA.firstPhoto.image}" alt="${COUPLE_DATA.firstPhoto.caption}" />`;
+    } else {
+      firstBox.innerHTML = `<div><strong>Yılın İlk Karesi</strong><br/><span style="font-size:12px;">Fotoğrafınız burada görünecek</span></div>`;
+    }
+    document.getElementById("firstPhotoCaption").textContent = COUPLE_DATA.firstPhoto.caption;
+    document.getElementById("firstPhotoDate").textContent = COUPLE_DATA.firstPhoto.date;
+
+    const statsGrid = document.getElementById("statsGrid");
+    statsGrid.innerHTML = COUPLE_DATA.stats.map(s => `
+      <div class="stat-item">
+        <div class="stat-val">${s.value}</div>
+        <div class="stat-label">${s.label}</div>
+      </div>
+    `).join("");
+
+    const quizContainer = document.getElementById("quizContainer");
+    quizContainer.innerHTML = COUPLE_DATA.quiz.map((q, qIdx) => `
+      <div class="quiz-q" data-q="${qIdx}">
+        <div class="quiz-prompt">${q.question}</div>
+        <div class="quiz-opts">
+          ${q.options.map((opt, oIdx) => `
+            <button type="button" class="quiz-opt" data-opt="${oIdx}">${opt}</button>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+
+    quizContainer.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const optBtn = e.target.closest(".quiz-opt");
+      if (!optBtn) return;
+      const group = optBtn.closest(".quiz-q");
+      group.querySelectorAll(".quiz-opt").forEach(b => b.classList.remove("selected"));
+      optBtn.classList.add("selected");
+    });
+
+    document.getElementById("songTitle").textContent = COUPLE_DATA.song.title;
+    document.getElementById("songArtist").textContent = COUPLE_DATA.song.artist;
+    document.getElementById("songQuote").textContent = COUPLE_DATA.song.quote;
+
+    // Stacked Memory Deck: kartlar kalıcı, sadece konumları değişir
+    const deckWrap = document.getElementById("deckWrap");
+    const deckCounter = document.getElementById("deckCounter");
+    const mems = COUPLE_DATA.memories;
+    const total = mems.length;
+    let order = mems.map((_, i) => i); // order[0] en üstteki kart
+    let busy = false;
+
+    const cards = mems.map((mem) => {
+      const card = document.createElement("div");
+      card.className = "deck-card";
+      const imgHtml = mem.image
+        ? `<img src="${mem.image}" alt="${mem.title}" draggable="false" />`
+        : `<div><strong>${mem.title}</strong><br/><span style="font-size:11.5px;">Fotoğrafınız burada görünecek</span></div>`;
+      card.innerHTML = `
+        <div class="deck-img">${imgHtml}</div>
+        <div class="deck-meta">
+          <strong>${mem.title}</strong>
+          <span style="font-size:11.5px; color:var(--muted);">${mem.place}</span>
+        </div>
+      `;
+      deckWrap.appendChild(card);
+      return card;
+    });
+
+    function restPose(depth) {
+      return `translateY(${depth * 9}px) scale(${1 - depth * 0.04}) rotate(${depth % 2 === 0 ? depth * 1.2 : -depth * 1.2}deg)`;
+    }
+
+    function layout(skip) {
+      order.forEach((memIdx, depth) => {
+        const card = cards[memIdx];
+        card.classList.toggle("top-card", depth === 0);
+        if (card === skip) return;
+        card.style.zIndex = 10 - depth;
+        card.style.transform = restPose(depth);
+        card.style.opacity = depth > 2 ? 0 : 1;
+      });
+      deckCounter.textContent = `${order[0] + 1} / ${total}`;
+    }
+
+    function jump(card, transform, opacity) {
+      card.style.transition = "none";
+      card.style.transform = transform;
+      card.style.opacity = opacity;
+      void card.offsetWidth;
+      card.style.transition = "";
+    }
+
+    // Her yöne kaydırma (sağ, sol, aşağı, yukarı, çapraz) sıradaki karta geçer
+    function next(vx = 1, vy = 0) {
+      if (busy || total < 2) return;
+      busy = true;
+      deckWrap.classList.add("touched");
+      const len = Math.hypot(vx, vy) || 1;
+      const ux = vx / len, uy = vy / len;
+      const out = cards[order[0]];
+      order.push(order.shift());
+      out.style.zIndex = 20;
+      out.style.transform = `translate(${ux * 480}px, ${uy * 480}px) rotate(${ux * 14}deg)`;
+      out.style.opacity = "0";
+      layout(out);
+      setTimeout(() => {
+        jump(out, restPose(total - 1), 0);
+        out.style.zIndex = 10 - (total - 1);
+        busy = false;
+      }, 300);
+    }
+    layout();
+
+    // Sürükleme: kart parmağı her yönde takip eder; yeterince çekilirse o yöne uçup sıradaki gelir
+    let drag = null;
+    deckWrap.addEventListener("pointerdown", (e) => {
+      if (busy || e.button > 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, card: cards[order[0]], moved: false };
+      deckWrap.classList.add("touched");
+      deckWrap.setPointerCapture(e.pointerId);
+    });
+    deckWrap.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dx = e.clientX - drag.x;
+      drag.dy = e.clientY - drag.y;
+      if (Math.hypot(drag.dx, drag.dy) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      drag.card.style.transition = "none";
+      drag.card.style.transform = `translate(${drag.dx}px, ${drag.dy}px) rotate(${drag.dx / 18}deg)`;
+    });
+    function endDrag(e, cancelled) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { card, dx, dy, moved } = drag;
+      drag = null;
+      card.style.transition = "";
+      if (cancelled) { card.style.transform = restPose(0); return; }
+      if (!moved) { next(1, 0); return; }
+      if (Math.hypot(dx, dy) > 50) next(dx, dy);
+      else card.style.transform = restPose(0);
+    }
+    deckWrap.addEventListener("pointerup", (e) => endDrag(e, false));
+    deckWrap.addEventListener("pointercancel", (e) => endDrag(e, true));
+    deckWrap.addEventListener("click", (e) => e.stopPropagation());
+
+    // Places
+    document.getElementById("placesList").innerHTML = COUPLE_DATA.places.map(p => `
+      <div class="place-row">
+        <span class="place-dot"></span>
+        <div>
+          <div style="font-size:14px; font-weight:600;">${p.title}</div>
+          <div style="font-size:11.5px; color:var(--muted); margin:2px 0 4px;">${p.meta}</div>
+          <div style="font-size:13px; color:var(--ink);">${p.note}</div>
+        </div>
+      </div>
+    `).join("");
+
+    // Gift
+    document.getElementById("giftTitle").textContent = COUPLE_DATA.gift.title;
+    document.getElementById("giftSub").textContent = COUPLE_DATA.gift.subtitle;
+
+    // Dilek fenerleri: yazılan dilek fener olup yükselir ve kaybolur (hiçbir yere kaydedilmez)
+    const sky = document.getElementById("sky");
+    const skyHint = document.getElementById("skyHint");
+    const wishInput = document.getElementById("wishInput");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    for (let i = 0; i < 28; i++) {
+      const star = document.createElement("i");
+      star.className = "star";
+      const size = 1 + Math.random() * 1.4;
+      star.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 62}%;width:${size}px;height:${size}px;animation-delay:-${(Math.random() * 3.4).toFixed(2)}s;animation-duration:${(2.6 + Math.random() * 2.4).toFixed(2)}s`;
+      sky.prepend(star);
+    }
+    for (let i = 0; i < 5; i++) {
+      const amb = document.createElement("i");
+      amb.className = "ambient";
+      amb.style.cssText = `--x:${10 + i * 19 + Math.random() * 6}%;--d:${(15 + Math.random() * 7).toFixed(1)}s;--delay:-${(Math.random() * 18).toFixed(1)}s;--dx:${(Math.random() * 40 - 20).toFixed(0)}px`;
+      sky.prepend(amb);
+    }
+
+    const lanternColors = [
+      { "--l1": "#fff3c0", "--l2": "#ffc65f", "--l3": "#ea8a3a", "--glow": "rgba(255,186,90,0.5)", "--ink-l": "#5b2a12" },
+      { "--l1": "#ffe6e0", "--l2": "#ffa4a0", "--l3": "#d9607a", "--glow": "rgba(255,130,150,0.45)", "--ink-l": "#5a1a2c" },
+      { "--l1": "#fff7d9", "--l2": "#f4d77f", "--l3": "#d6a23f", "--glow": "rgba(255,214,120,0.5)", "--ink-l": "#59430f" }
+    ];
+    let lanternCount = 0;
+
+    function releaseLantern(text) {
+      const lantern = document.createElement("div");
+      lantern.className = "lantern";
+      lantern.style.setProperty("--x", (24 + Math.random() * 52) + "%");
+      Object.entries(lanternColors[lanternCount++ % lanternColors.length]).forEach(([k, v]) => lantern.style.setProperty(k, v));
+      const sway = document.createElement("div");
+      sway.className = "lantern-sway";
+      sway.style.animationDuration = (2.8 + Math.random() * 1.6) + "s";
+      const body = document.createElement("div");
+      body.className = "lantern-body";
+      body.textContent = text;
+      const flame = document.createElement("div");
+      flame.className = "lantern-flame";
+      sway.append(body, flame);
+      lantern.append(sway);
+      sky.append(lantern);
+      skyHint.classList.add("gone");
+
+      const rise = sky.clientHeight + 150;
+      const anim = calm.matches
+        ? lantern.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 2500 })
+        : lantern.animate([
+            { transform: "translateY(60px) scale(1)", opacity: 0 },
+            { transform: "translateY(" + (-rise * 0.12) + "px) scale(0.98)", opacity: 1, offset: 0.1 },
+            { opacity: 1, offset: 0.65 },
+            { transform: "translateY(" + (-rise) + "px) scale(0.38)", opacity: 0 }
+          ], { duration: 9000 + Math.random() * 1500, easing: "cubic-bezier(0.35, 0.1, 0.55, 1)", fill: "forwards" });
+      anim.onfinish = () => lantern.remove();
+    }
+
+    document.getElementById("wishForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = wishInput.value.trim();
+      if (!text) return;
+      wishInput.value = "";
+      releaseLantern(text);
+    });
+
+    // Firsts
+    const firsts = (COUPLE_DATA.firsts && COUPLE_DATA.firsts.length ? COUPLE_DATA.firsts : (DEFAULT_COUPLE_DATA.firsts||[]));
+    const firstsEl = document.getElementById('firstsStrip');
+    if (firstsEl) firstsEl.innerHTML = firsts.map(f => `
+      <div class="first-card">
+        <span class="first-icon">${f.icon || '♡'}</span>
+        <div class="first-label">${f.label || ''}</div>
+        <div class="first-note">${f.note || ''}</div>
+        <div class="first-date">${f.date || ''}</div>
+      </div>
+    `).join('') || '<div class="first-card"><span class="first-icon">♡</span><div class="first-label">İlk an</div><div class="first-note">Config\'den ekleyebilirsin.</div><div class="first-date">—</div></div>';
+
+    // Finale
+    const _set=(id,v)=>{const el=document.getElementById(id); if(el) el.textContent=v;};
+    _set('finaleDate', COUPLE_DATA.finale?.date || '');
+    _set('finaleCouple', COUPLE_DATA.coupleName || '');
+    _set('finaleMessage', COUPLE_DATA.finale?.message || COUPLE_DATA.finaleNote || '');
+    _set('finaleFooterNames', COUPLE_DATA.coupleName || '');
+    const mini = (COUPLE_DATA.stats||[]).slice(0,3);
+    document.getElementById("finaleMiniStats").innerHTML = mini.map(s => `
+      <div class="story-mini-box">
+        <span class="story-mini-val serif">${s.value}</span>
+        <div class="story-mini-label">${s.label}</div>
+      </div>
+    `).join("");
+    const finalePhotoBox = document.getElementById('finalePhotoBox');
+    const finalePhotoMeta = document.getElementById('finalePhotoMeta');
+    const finalePhoto = (COUPLE_DATA.memories||[]).find(m=>m.image) || COUPLE_DATA.firstPhoto || {};
+    if (finalePhotoBox && finalePhoto.image) {
+      finalePhotoBox.innerHTML = `<img src="${finalePhoto.image}" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block;">`;
+      if (finalePhotoMeta) finalePhotoMeta.textContent = [finalePhoto.caption || finalePhoto.note || '', finalePhoto.date || ''].filter(Boolean).join(' · ');
+    } else if (finalePhotoMeta) {
+      finalePhotoMeta.textContent = [COUPLE_DATA.firstPhoto?.caption||'', COUPLE_DATA.firstPhoto?.date||''].filter(Boolean).join(' · ');
+    }
+    let storyMode='stats';
+    const statsWrap=document.getElementById('finaleStatsWrap'); const photoWrap=document.getElementById('finalePhotoWrap');
+    function applyStoryMode(mode){ storyMode=mode; document.querySelectorAll('#storyModeToggle .mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===mode)); if(statsWrap) statsWrap.style.display=mode==='stats'?'block':'none'; if(photoWrap) photoWrap.style.display=mode==='photo'?'block':'none'; }
+    document.getElementById('storyModeToggle')?.addEventListener('click',(e)=>{ const b=e.target.closest('.mode-btn'); if(!b) return; applyStoryMode(b.dataset.mode); });
+    function wrapText(ctx,text,x,y,maxWidth,lineHeight){ const words=String(text||'').split(/\s+/); let line=''; for(let n=0;n<words.length;n++){ const test=line?line+' '+words[n]:words[n]; if(ctx.measureText(test).width>maxWidth && line){ ctx.fillText(line,x,y); line=words[n]; y+=lineHeight; } else line=test; } if(line) ctx.fillText(line,x,y); return y; }
+    function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+    function loadImage(src){ return new Promise((resolve)=>{ if(!src) return resolve(null); const img=new Image(); img.crossOrigin='anonymous'; img.onload=()=>resolve(img); img.onerror=()=>resolve(null); img.src=src; }); }
+    async function renderStoryCanvas(){
+      const W=1080,H=1920,c=document.createElement('canvas'); c.width=W; c.height=H; const ctx=c.getContext('2d');
+      const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#FAF7F2'); g.addColorStop(1,'#EFE5DA'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(201,142,142,0.18)'; ctx.beginPath(); ctx.arc(140,180,220,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(126,146,129,0.16)'; ctx.beginPath(); ctx.arc(940,1650,260,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#7A6A60'; ctx.font='600 28px Plus Jakarta Sans, sans-serif'; ctx.fillText('LOVE WRAPPED', 90, 120);
+      ctx.textAlign='right'; ctx.fillText(COUPLE_DATA.finale?.date || '', W-90, 120); ctx.textAlign='left';
+      ctx.fillStyle='#2C2623'; ctx.font='600 118px Cormorant Garamond, serif'; wrapText(ctx, COUPLE_DATA.coupleName || '', 90, 300, W-180, 110);
+      if (storyMode === 'stats') {
+        const stats=(COUPLE_DATA.stats||[]).slice(0,3); const boxW=(W-180-40)/3; let y=520;
+        stats.forEach((s,i)=>{ const x=90+i*(boxW+20); ctx.fillStyle='rgba(255,255,255,0.72)'; roundRect(ctx,x,y,boxW,210,28); ctx.fill(); ctx.strokeStyle='rgba(44,38,35,0.08)'; ctx.stroke(); ctx.fillStyle='#2C2623'; ctx.font='600 72px Cormorant Garamond, serif'; ctx.textAlign='center'; ctx.fillText(String(s.value||''), x+boxW/2, y+95); ctx.fillStyle='#786D65'; ctx.font='600 20px Plus Jakarta Sans, sans-serif'; const label=String(s.label||'').toUpperCase(); ctx.fillText(label.length>18?label.slice(0,18)+'…':label, x+boxW/2, y+150); ctx.textAlign='left'; });
+        ctx.fillStyle='rgba(255,255,255,0.7)'; roundRect(ctx,90,820,W-180,760,36); ctx.fill(); ctx.strokeStyle='rgba(44,38,35,0.08)'; ctx.stroke();
+        ctx.fillStyle='#2C2623'; ctx.font='500 72px Cormorant Garamond, serif'; wrapText(ctx, '"'+(COUPLE_DATA.finale?.message||COUPLE_DATA.finaleNote||'')+'"', 150, 980, W-300, 86);
+      } else {
+        const img=await loadImage(finalePhoto.image || COUPLE_DATA.firstPhoto?.image || ''); const x=140,y=470,w=W-280,h=980;
+        ctx.fillStyle='rgba(255,255,255,0.75)'; roundRect(ctx,x-18,y-18,w+36,h+36,30); ctx.fill();
+        if(img){ const r=Math.max(w/img.width,h/img.height); const sw=w/r,sh=h/r; const sx=(img.width-sw)/2,sy=(img.height-sh)/2; ctx.save(); roundRect(ctx,x,y,w,h,18); ctx.clip(); ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h); ctx.restore(); }
+        else { ctx.fillStyle='#EAE2DA'; roundRect(ctx,x,y,w,h,18); ctx.fill(); ctx.fillStyle='#B08B8B'; ctx.font='500 56px Cormorant Garamond, serif'; ctx.textAlign='center'; ctx.fillText('Bir fotoğraf ekle', W/2, y+h/2); ctx.textAlign='left'; }
+        ctx.fillStyle='#786D65'; ctx.font='500 30px Plus Jakarta Sans, sans-serif'; ctx.textAlign='center'; ctx.fillText([finalePhoto.caption||finalePhoto.note||COUPLE_DATA.firstPhoto?.caption||'', finalePhoto.date||COUPLE_DATA.firstPhoto?.date||''].filter(Boolean).join(' · '), W/2, y+h+80);
+        ctx.textAlign='left'; ctx.fillStyle='#2C2623'; ctx.font='500 62px Cormorant Garamond, serif'; wrapText(ctx, '"'+(COUPLE_DATA.finale?.message||COUPLE_DATA.finaleNote||'')+'"', 140, y+h+180, W-280, 76);
+      }
+      ctx.fillStyle='#786D65'; ctx.font='500 28px Plus Jakarta Sans, sans-serif'; ctx.textAlign='left'; ctx.fillText('@ LoveWrapped', 90, H-90);
+      ctx.textAlign='right'; ctx.fillText(COUPLE_DATA.coupleName||'', W-90, H-90); ctx.textAlign='left';
+      return c;
+    }
+    async function previewStory(){ const c=await renderStoryCanvas(); const url=c.toDataURL('image/png'); const img=document.getElementById('storyPreviewImg'); const wrap=document.getElementById('storyPreviewWrap'); if(img) img.src=url; if(wrap){ wrap.classList.add('show'); wrap.scrollIntoView({behavior:'smooth',block:'nearest'});} const blob=await new Promise(res=>c.toBlob(res,'image/png')); return {url,blob}; }
+    async function shareStory(){ const {blob,url}=await previewStory(); const file=new File([blob],'lovewrapped-story.png',{type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'LoveWrapped', text:(COUPLE_DATA.coupleName||'')+' · LoveWrapped'}); return; }catch(e){} } const a=document.createElement('a'); a.href=url; a.download='lovewrapped-story.png'; a.click(); }
+    document.getElementById('shareStoryBtn')?.addEventListener('click', shareStory);
+    document.getElementById('downloadStoryBtn')?.addEventListener('click', previewStory);
+    const cfgLink=document.getElementById('openConfigLink'); if(cfgLink){ const slug=(COUPLE_DATA.slug || getSlugFromPath() || 'ornek'); cfgLink.href = `config.html?p=${encodeURIComponent(slug)}`; }
+
+    // --- Live Counter ---
+    const startMs = new Date(COUPLE_DATA.startDate).getTime();
+    function updateCounter() {
+      const diff = Math.max(0, Date.now() - startMs);
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+
+      document.getElementById("cDays").textContent = days.toLocaleString("tr-TR");
+      document.getElementById("cHours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("cMins").textContent = String(mins).padStart(2, "0");
+      document.getElementById("cSecs").textContent = String(secs).padStart(2, "0");
+      const _fd=document.getElementById("finaleDays"); if(_fd) _fd.textContent = `${days.toLocaleString("tr-TR")} gündür birlikte`;
+    }
+    updateCounter();
+    setInterval(updateCounter, 1000);
+
+    // --- Sohbet özeti ---
+    const chat = COUPLE_DATA.sohbet;
+    if (!chat) document.getElementById("chatSlide").remove();
+    else {
+      const n = x => x.toLocaleString("tr-TR");
+      document.getElementById("chatTotal").textContent = n(chat.toplam);
+      document.getElementById("chatWho").textContent = "mesaj · " + chat.isimler.map((name, i) => name + " " + n(chat.adet[i])).join(" · ");
+      [[chat.kelime, "En sık kelimeniz"], [chat.emoji || "–", "Favori emoji"], [String(chat.saat).padStart(2, "0") + ":00", "En yoğun saat"], [n(chat.seniSeviyorum), "Kez “seni seviyorum”"]].forEach(([value, label]) => {
+        const item = document.createElement("div");
+        item.className = "stat-item";
+        const v = document.createElement("div"); v.className = "stat-val"; v.textContent = value;
+        const l = document.createElement("div"); l.className = "stat-label"; l.textContent = label;
+        item.append(v, l);
+        document.getElementById("chatGrid").append(item);
+      });
+    }
+    document.querySelectorAll(".slide .eyebrow").forEach((el, i) => {
+      el.textContent = el.textContent.replace(/^\d+/, String(i + 1).padStart(2, "0"));
+    });
+
+    // --- Müzik ---
+    const music = document.getElementById("music");
+    const musicBtn = document.getElementById("musicBtn");
+    const vinyl = document.getElementById("vinyl");
+    function syncMusic() {
+      musicBtn.textContent = music.paused ? "♪ Müziği aç" : "♪ Durdur";
+      vinyl.classList.toggle("playing", !music.paused);
+    }
+    music.addEventListener("play", syncMusic);
+    music.addEventListener("pause", syncMusic);
+    music.addEventListener("error", () => { musicBtn.hidden = true; });
+    if (COUPLE_DATA.music) { music.preload = "metadata"; music.src = COUPLE_DATA.music; }
+    else musicBtn.hidden = true;
+    musicBtn.addEventListener("click", () => music.paused ? music.play().catch(() => {}) : music.pause());
+
+    // --- Slide Navigation (Strictly isolated from interactive elements) ---
+    const slides = [...document.querySelectorAll(".slide")];
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const progressRow = document.getElementById("progressRow");
+    progressRow.innerHTML = slides.map(() => `
+      <div class="progress-track"><div class="progress-fill"></div></div>
+    `).join("");
+    const progressFills = [...document.querySelectorAll(".progress-fill")];
+    const pageCounter = document.getElementById("pageCounter");
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      slides.forEach((s, idx) => {
+        s.classList.remove("active", "prev");
+        if (idx === index) {
+          s.classList.add("active");
+        } else if (idx < index) {
+          s.classList.add("prev");
+        }
+      });
+      currentSlide = index;
+      progressFills.forEach((fill, idx) => {
+        fill.style.width = idx <= currentSlide ? "100%" : "0%";
+      });
+      pageCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+      if (slides[currentSlide].querySelector("#scratchCanvas")) initScratch();
+    }
+
+    // Kaydırma: sağa-sola ya da yukarı-aşağı
+    const stage = document.getElementById("slidesStage");
+    const hint = document.getElementById("swipeHint");
+    let sx = 0, sy = 0, st = 0, swiped = false, tracking = false;
+    function step(dir) {
+      const next = currentSlide + dir;
+      if (next < 0 || next >= totalSlides) return;
+      hint.classList.add("gone");
+      goToSlide(next);
+    }
+    function begin(x, y, target) {
+      tracking = !target.closest("#scratchCanvas, .deck-wrap, .wish-form");
+      sx = x; sy = y; st = Date.now();
+    }
+    function finish(x, y) {
+      if (!tracking) return;
+      tracking = false;
+      const dx = x - sx, dy = y - sy, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (Math.max(ax, ay) < 45 || Date.now() - st > 900) return;
+      const slide = slides[currentSlide];
+      if (ax > ay) {
+        swiped = true; setTimeout(() => swiped = false, 60); step(dx < 0 ? 1 : -1);
+      } else {
+        const room = slide.scrollHeight - slide.clientHeight;
+        if (room > 2 && ((dy < 0 && slide.scrollTop < room - 2) || (dy > 0 && slide.scrollTop > 2))) return;
+        swiped = true; setTimeout(() => swiped = false, 60); step(dy < 0 ? 1 : -1);
+      }
+    }
+    stage.addEventListener("touchstart", (e) => begin(e.touches[0].clientX, e.touches[0].clientY, e.target), { passive: true });
+    stage.addEventListener("touchend", (e) => finish(e.changedTouches[0].clientX, e.changedTouches[0].clientY), { passive: true });
+    stage.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") begin(e.clientX, e.clientY, e.target); });
+    window.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") finish(e.clientX, e.clientY); });
+    document.addEventListener("keydown", (e) => {
+      if (!lockScreen.classList.contains("hidden") || e.target.closest("input, textarea")) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") step(1);
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") step(-1);
+    });
+
+    // Only allow empty background taps on the stage to step forward/backward
+    document.getElementById("slidesStage").addEventListener("click", (e) => {
+      if (swiped) { swiped = false; return; }
+      if (e.target.closest("button, .card, .photo-card, .stat-item, .quiz-q, .deck-wrap, .scratch-box, .wish-form, .story-finale")) {
+        return;
+      }
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      if (x < rect.width * 0.25) {
+        goToSlide(currentSlide - 1);
+      } else if (x > rect.width * 0.75) {
+        goToSlide(currentSlide + 1);
+      }
+    });
+
+    goToSlide(0);
+
+    // --- Scratch Card Logic ---
+    let scratchReady = false;
+    function initScratch() {
+      const canvas = document.getElementById("scratchCanvas");
+      if (!canvas || scratchReady) return;
+      const box = document.getElementById("scratchBox");
+      const w = box.clientWidth, h = box.clientHeight;
+      if (!w || !h) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Altın folyo
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      [[0, "#E9D6AB"], [0.25, "#C9A874"], [0.45, "#F1E0B8"], [0.7, "#BF9E67"], [1, "#E6CFA0"]].forEach(([o, c]) => grad.addColorStop(o, c));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 2600; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.14)" : "rgba(90,60,20,0.09)";
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2);
+      }
+
+      const heart = (x, y, s) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y + s * 0.3);
+        ctx.bezierCurveTo(x, y - s * 0.2, x - s, y - s * 0.2, x - s, y + s * 0.3);
+        ctx.bezierCurveTo(x - s, y + s * 0.8, x, y + s, x, y + s * 1.2);
+        ctx.bezierCurveTo(x, y + s, x + s, y + s * 0.8, x + s, y + s * 0.3);
+        ctx.bezierCurveTo(x + s, y - s * 0.2, x, y - s * 0.2, x, y + s * 0.3);
+        ctx.fill();
+      };
+      ctx.fillStyle = "rgba(255,255,255,0.24)";
+      for (let y = 16, r = 0; y < h; y += 28, r++) for (let x = (r % 2) * 17 + 14; x < w; x += 34) heart(x, y, 5);
+
+      const sheen = ctx.createLinearGradient(0, 0, w, h);
+      sheen.addColorStop(0.3, "rgba(255,255,255,0)");
+      sheen.addColorStop(0.5, "rgba(255,255,255,0.4)");
+      sheen.addColorStop(0.7, "rgba(255,255,255,0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, w - 2, h - 2);
+
+      // orta etiket
+      const label = "Parmağınla kazı";
+      ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+      const pw = ctx.measureText(label).width + 34, ph = 34, px0 = (w - pw) / 2, py0 = (h - ph) / 2;
+      ctx.fillStyle = "rgba(255,250,240,0.78)";
+      ctx.beginPath();
+      ctx.moveTo(px0 + ph / 2, py0);
+      ctx.arc(px0 + pw - ph / 2, py0 + ph / 2, ph / 2, -Math.PI / 2, Math.PI / 2);
+      ctx.arc(px0 + ph / 2, py0 + ph / 2, ph / 2, Math.PI / 2, Math.PI * 1.5);
+      ctx.fill();
+      ctx.fillStyle = "rgba(44,38,35,0.75)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, w / 2, h / 2 + 1);
+
+      function burst() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const host = document.getElementById("ticket");
+        const colors = ["#D4B483", "#C98E8E", "#F3E4E2", "#fff", "#7E9281"];
+        for (let i = 0; i < 18; i++) {
+          const sp = document.createElement("i");
+          sp.className = "spark";
+          sp.style.background = colors[i % colors.length];
+          host.append(sp);
+          const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 90;
+          sp.animate([
+            { transform: "translate(0,0) scale(0.4)", opacity: 1 },
+            { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d * 0.7}px) scale(${0.8 + Math.random()}) rotate(120deg)`, opacity: 0 }
+          ], { duration: 900 + Math.random() * 500, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }).onfinish = () => sp.remove();
+        }
+      }
+
+      let drawing = false, last = null;
+
+      function scratchAt(clientX, clientY) {
+        const r = canvas.getBoundingClientRect();
+        const x = clientX - r.left, y = clientY - r.top;
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.strokeStyle = "#000";
+        ctx.fillStyle = "#000";
+        ctx.lineWidth = 46;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(last ? last.x : x, last ? last.y : y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.globalCompositeOperation = "source-over";
+        last = { x, y };
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        drawing = true;
+        last = null;
+        scratchAt(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        e.stopPropagation();
+        scratchAt(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerup", () => {
+        if (drawing && !canvas.classList.contains("revealed")) {
+          const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let clear = 0, all = 0;
+          for (let i = 3; i < px.length; i += 64) { all++; if (!px[i]) clear++; }
+          if (clear / all > 0.45) {
+            canvas.classList.add("revealed");
+            box.classList.add("won");
+            burst();
+          }
+        }
+        drawing = false;
+        last = null;
+      });
+
+      scratchReady = true;
+    }
+  </script>
+</body>
+</html>
